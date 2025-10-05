@@ -4,6 +4,9 @@ import React, { useState } from 'react';
 import { useLiff } from './hooks/useLiff';
 import { UserProfile } from './components/UserProfile';
 import { LiffInfo } from './components/LiffInfo';
+import { ReportForm } from './components/ReportForm';
+import { reportService } from './services/reportService';
+import type { ChickenReport } from './types/report';
 
 export default function Home() {
   const liffId = process.env.NEXT_PUBLIC_LIFF_ID || '2006542421-voR2aynL';
@@ -24,6 +27,8 @@ export default function Home() {
 
   const [messageText, setMessageText] = useState('Hello from LIFF app!');
   const [sendingMessage, setSendingMessage] = useState(false);
+  const [submittingReport, setSubmittingReport] = useState(false);
+  const [isDevMode, setIsDevMode] = useState(false);
 
   const handleSendMessage = async () => {
     try {
@@ -39,6 +44,31 @@ export default function Home() {
 
   const handleOpenLineApp = () => {
     openWindow('https://line.me/', true);
+  };
+
+  const handleReportSubmit = async (report: ChickenReport) => {
+    try {
+      setSubmittingReport(true);
+      const result = await reportService.submitReport(report);
+      
+      if (result.success) {
+        alert('Report submitted successfully!');
+        // Optionally send notification via LINE if in client
+        if (data?.isInClient && isLoggedIn) {
+          try {
+            await sendMessage(`Daily farm report submitted: ${report.name} at ${new Date(report.timestamp).toLocaleString()}`);
+          } catch (lineErr) {
+            console.warn('Could not send LINE notification:', lineErr);
+          }
+        }
+      } else {
+        alert(`Failed to submit report: ${result.message}`);
+      }
+    } catch (err) {
+      alert(`Error submitting report: ${err instanceof Error ? err.message : 'Unknown error'}`);
+    } finally {
+      setSubmittingReport(false);
+    }
   };
 
   if (error) {
@@ -98,6 +128,18 @@ export default function Home() {
               <h1 className="text-xl font-bold text-gray-800">LIFF Demo App</h1>
             </div>
             <div className="flex items-center space-x-2">
+              {/* Dev Mode Toggle */}
+              <button
+                onClick={() => setIsDevMode(!isDevMode)}
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
+                  isDevMode 
+                    ? 'bg-yellow-500 text-white hover:bg-yellow-600' 
+                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                }`}
+              >
+                {isDevMode ? '🔧 Dev' : '👁️ Visitor'}
+              </button>
+              
               {isLoggedIn ? (
                 <button
                   onClick={logout}
@@ -120,72 +162,113 @@ export default function Home() {
 
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 py-6">
-        {/* User Profile Section */}
-        <UserProfile profile={profile} loading={loading} />
+        {/* Visitor Mode - Report Only */}
+        {!isDevMode && (
+          <>
+            {/* Welcome Message for Visitors */}
+            <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+              <h2 className="text-xl font-bold text-gray-800 mb-2">🐓 Daily Farm Report</h2>
+              <p className="text-gray-600">
+                Welcome! Please submit your daily chicken farm report below.
+              </p>
+              {isLoggedIn && profile?.displayName && (
+                <p className="text-sm text-green-600 mt-2">
+                  Logged in as: {profile.displayName}
+                </p>
+              )}
+            </div>
 
-        {/* LIFF Information Section */}
-        <LiffInfo context={context} data={data} loading={loading} />
+            {/* Daily Report Form - Visitor Mode */}
+            {isReady && (
+              <ReportForm 
+                onSubmit={handleReportSubmit} 
+                isSubmitting={submittingReport}
+                userName={profile?.displayName || ''}
+              />
+            )}
+          </>
+        )}
 
-        {/* Actions Section */}
-        {isReady && (
-          <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-            <h2 className="text-xl font-bold text-gray-800 mb-4">LIFF Actions</h2>
-            
-            {/* Send Message */}
-            {data?.isInClient && isLoggedIn && (
-              <div className="mb-6">
-                <h3 className="text-lg font-semibold text-gray-700 mb-3">Send Message to Chat</h3>
-                <div className="space-y-3">
-                  <textarea
-                    value={messageText}
-                    onChange={(e) => setMessageText(e.target.value)}
-                    placeholder="Enter your message..."
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                    rows={3}
-                  />
+        {/* Dev Mode - All Information */}
+        {isDevMode && (
+          <>
+            {/* User Profile Section */}
+            <UserProfile profile={profile} loading={loading} />
+
+            {/* LIFF Information Section */}
+            <LiffInfo context={context} data={data} loading={loading} />
+
+            {/* Daily Report Form - Dev Mode */}
+            {isReady && (
+              <ReportForm 
+                onSubmit={handleReportSubmit} 
+                isSubmitting={submittingReport}
+                userName={profile?.displayName || ''}
+              />
+            )}
+
+            {/* Actions Section */}
+            {isReady && (
+              <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+                <h2 className="text-xl font-bold text-gray-800 mb-4">LIFF Actions</h2>
+                
+                {/* Send Message */}
+                {data?.isInClient && isLoggedIn && (
+                  <div className="mb-6">
+                    <h3 className="text-lg font-semibold text-gray-700 mb-3">Send Message to Chat</h3>
+                    <div className="space-y-3">
+                      <textarea
+                        value={messageText}
+                        onChange={(e) => setMessageText(e.target.value)}
+                        placeholder="Enter your message..."
+                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                        rows={3}
+                      />
+                      <button
+                        onClick={handleSendMessage}
+                        disabled={sendingMessage || !messageText.trim()}
+                        className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                      >
+                        {sendingMessage ? 'Sending...' : 'Send Message'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Other Actions */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <button
-                    onClick={handleSendMessage}
-                    disabled={sendingMessage || !messageText.trim()}
-                    className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+                    onClick={handleOpenLineApp}
+                    className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors text-center"
                   >
-                    {sendingMessage ? 'Sending...' : 'Send Message'}
+                    Open LINE App
+                  </button>
+                  <button
+                    onClick={closeWindow}
+                    className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors text-center"
+                  >
+                    Close LIFF Window
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Other Actions */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <button
-                onClick={handleOpenLineApp}
-                className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors text-center"
-              >
-                Open LINE App
-              </button>
-              <button
-                onClick={closeWindow}
-                className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors text-center"
-              >
-                Close LIFF Window
-              </button>
+            {/* Status Indicators */}
+            <div className="bg-white rounded-lg shadow-md p-6">
+              <h2 className="text-xl font-bold text-gray-800 mb-4">Status</h2>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="text-center">
+                  <div className={`w-4 h-4 rounded-full mx-auto mb-2 ${isReady ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                  <p className="text-sm text-gray-600">LIFF Ready</p>
+                </div>
+                <div className="text-center">
+                  <div className={`w-4 h-4 rounded-full mx-auto mb-2 ${isLoggedIn ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                  <p className="text-sm text-gray-600">Logged In</p>
+                </div>
+              </div>
             </div>
-          </div>
+          </>
         )}
-
-        {/* Status Indicators */}
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-xl font-bold text-gray-800 mb-4">Status</h2>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="text-center">
-              <div className={`w-4 h-4 rounded-full mx-auto mb-2 ${isReady ? 'bg-green-500' : 'bg-red-500'}`}></div>
-              <p className="text-sm text-gray-600">LIFF Ready</p>
-            </div>
-            <div className="text-center">
-              <div className={`w-4 h-4 rounded-full mx-auto mb-2 ${isLoggedIn ? 'bg-green-500' : 'bg-red-500'}`}></div>
-              <p className="text-sm text-gray-600">Logged In</p>
-            </div>
-          </div>
-        </div>
       </main>
 
       {/* Footer */}

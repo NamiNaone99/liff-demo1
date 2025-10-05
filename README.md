@@ -8,6 +8,7 @@ A full-page LINE Frontend Framework (LIFF) application built with Next.js that d
 - 👤 **User Profile Display** - Shows LINE user profile with avatar, display name, and status
 - 📱 **LIFF Context Information** - Displays environment details, chat type, and view type
 - 💬 **Message Sending** - Send messages to LINE chat (when opened in LINE client)
+- 📊 **Daily Farm Reports** - Submit chicken farm data to Google Sheets via Google Apps Script
 - 🌐 **Cross-Platform Support** - Works on iOS, Android, and web browsers
 - 🎨 **Responsive Design** - Beautiful UI with Tailwind CSS
 
@@ -30,9 +31,10 @@ A full-page LINE Frontend Framework (LIFF) application built with Next.js that d
 
 2. **Configure Environment Variables**
    
-   Update the `.env.local` file with your LIFF ID:
+   Update the `.env.local` file with your LIFF ID and Apps Script URL:
    ```env
    NEXT_PUBLIC_LIFF_ID=your-liff-id-here
+   NEXT_PUBLIC_APPS_SCRIPT_URL=https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec
    ```
 
    To get your LIFF ID:
@@ -42,7 +44,15 @@ A full-page LINE Frontend Framework (LIFF) application built with Next.js that d
    - Create a new LIFF app or use existing one
    - Copy the LIFF ID
 
-3. **Configure LIFF App Settings**
+3. **Configure Google Apps Script for Reports**
+   
+   Follow the detailed setup guide in `GOOGLE_APPS_SCRIPT_SETUP.md` to:
+   - Create a Google Apps Script project
+   - Set up a Google Sheet for storing reports
+   - Deploy the script as a web app
+   - Configure the endpoint URL in your environment
+
+4. **Configure LIFF App Settings**
    
    In LINE Developers Console, configure your LIFF app:
    - **Endpoint URL**: Your deployed app URL (e.g., `https://yourdomain.com`)
@@ -86,11 +96,15 @@ npm start
 app/
 ├── components/          # React components
 │   ├── UserProfile.tsx  # User profile display
-│   └── LiffInfo.tsx     # LIFF context information
+│   ├── LiffInfo.tsx     # LIFF context information
+│   └── ReportForm.tsx   # Daily farm report form
 ├── hooks/               # Custom React hooks
 │   └── useLiff.ts       # LIFF state management
+├── services/            # API services
+│   └── reportService.ts # Google Apps Script integration
 ├── types/               # TypeScript type definitions
-│   └── liff.ts          # LIFF-related interfaces
+│   ├── liff.ts          # LIFF-related interfaces
+│   └── report.ts        # Report data interfaces
 ├── globals.css          # Global styles
 ├── layout.tsx           # Root layout
 └── page.tsx             # Main application page
@@ -113,12 +127,30 @@ Displays LINE user information:
 - User ID
 - Status message
 
-### LiffInfo Component
-Shows LIFF environment details:
-- Platform (iOS/Android/Web)
-- Language settings
-- LIFF SDK version
-- Chat context information
+### ReportForm Component
+Comprehensive form for daily chicken farm reporting:
+- Egg collection by size (0-5)
+- Feed volume tracking (kg)
+- Mortality reporting
+- Current livestock count
+- Form validation and submission
+
+### ReportService
+Google Apps Script integration service:
+- HTTP POST to Apps Script endpoint
+- Error handling and retry logic
+- Connection testing utilities
+
+## Farm Report Features
+
+The app includes a comprehensive daily reporting system for chicken farms:
+
+- **Egg Collection Tracking**: Record eggs by size (0-5)
+- **Feed Management**: Track feed volume in kilograms
+- **Livestock Monitoring**: Record current chicken count and mortality
+- **Automated Timestamps**: All reports include submission time
+- **Google Sheets Integration**: Data automatically saved to spreadsheet
+- **LINE Notifications**: Optional notifications sent via LINE chat
 
 ## LIFF Features Demonstrated
 
