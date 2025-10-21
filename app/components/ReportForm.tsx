@@ -3,14 +3,18 @@
 import React, { useState } from 'react';
 import type { ChickenReport, EggVolume } from '../types/report';
 import { reportService } from '../services/reportService';
+import { useTranslation, type Language } from '../i18n/translations';
 
 interface ReportFormProps {
   onSubmit: (report: ChickenReport) => Promise<void>;
   isSubmitting: boolean;
   userName?: string;
+  language: Language;
 }
 
-export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, userName = '' }) => {
+export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, userName = '', language }) => {
+  const t = useTranslation(language);
+  
   const [formData, setFormData] = useState({
     name: userName,
     eggVolumes: {
@@ -139,7 +143,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
             disabled={testingConnection}
             className="text-sm bg-blue-100 text-blue-700 px-3 py-1 rounded-lg hover:bg-blue-200 disabled:opacity-50 transition-colors"
           >
-            {testingConnection ? 'Testing...' : 'Test GET'}
+            {testingConnection ? t.testing : 'Test GET'}
           </button>
           <button
             type="button"
@@ -147,7 +151,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
             disabled={testingConnection}
             className="text-sm bg-green-100 text-green-700 px-3 py-1 rounded-lg hover:bg-green-200 disabled:opacity-50 transition-colors"
           >
-            {testingConnection ? 'Testing...' : 'Test POST'}
+            {testingConnection ? t.testing : 'Test POST'}
           </button>
           <button
             type="button"
@@ -170,41 +174,31 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
         </div>
       )}
       
-      {/* Configuration Info */}
-      <div className="mb-4 p-3 bg-gray-50 rounded-lg text-sm">
-        <p className="text-gray-600">
-          <span className="font-medium">Apps Script URL:</span> {reportService.getConfiguredUrl() || 'Not configured'}
-        </p>
-        <p className="text-gray-600 mt-1">
-          <span className="font-medium">Status:</span> {reportService.isConfigured() ? '✅ Configured' : '❌ Not configured'}
-        </p>
-      </div>
-      
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Reporter Name */}
         <div>
           <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
-            Reporter Name
+            {t.reporterName}
           </label>
           <input
             type="text"
             id="name"
             value={formData.name}
             onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            placeholder="Enter your name"
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
+            placeholder={t.enterYourName}
             required
           />
         </div>
 
         {/* Egg Volumes by Size */}
         <div>
-          <h3 className="text-lg font-semibold text-gray-700 mb-3">Egg Collection (by size)</h3>
+          <h3 className="text-lg font-semibold text-gray-700 mb-3">{t.eggCollection} ({t.eggsBySize})</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {(['size0', 'size1', 'size2', 'size3', 'size4', 'size5'] as const).map((size) => (
               <div key={size}>
                 <label htmlFor={size} className="block text-sm font-medium text-gray-600 mb-1">
-                  Size {size.replace('size', '')} Eggs
+                  {t.sizeEggs.replace('{size}', size.replace('size', ''))}
                 </label>
                 <input
                   type="number"
@@ -212,7 +206,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
                   min="0"
                   value={formData.eggVolumes[size]}
                   onChange={(e) => handleEggVolumeChange(size, parseInt(e.target.value) || 0)}
-                  className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
                   placeholder="0"
                 />
               </div>
@@ -223,7 +217,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
         {/* Feed Volume */}
         <div>
           <label htmlFor="feedVolume" className="block text-sm font-medium text-gray-700 mb-2">
-            Feed Volume (kg)
+            {t.feedVolumeKg}
           </label>
           <input
             type="number"
@@ -232,7 +226,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
             step="0.1"
             value={formData.feedVolumeKg}
             onChange={(e) => setFormData(prev => ({ ...prev, feedVolumeKg: parseFloat(e.target.value) || 0 }))}
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
             placeholder="0.0"
             required
           />
@@ -241,7 +235,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
         {/* Dead Chicken Volume */}
         <div>
           <label htmlFor="deadChicken" className="block text-sm font-medium text-gray-700 mb-2">
-            Dead Chicken Count
+            {t.deadChickenCount}
           </label>
           <input
             type="number"
@@ -249,7 +243,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
             min="0"
             value={formData.deadChickenVolume}
             onChange={(e) => setFormData(prev => ({ ...prev, deadChickenVolume: parseInt(e.target.value) || 0 }))}
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
             placeholder="0"
             required
           />
@@ -258,7 +252,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
         {/* Current Chicken Count */}
         <div>
           <label htmlFor="currentChickens" className="block text-sm font-medium text-gray-700 mb-2">
-            Current Chicken Count
+            {t.currentChickenPopulation}
           </label>
           <input
             type="number"
@@ -266,21 +260,10 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
             min="0"
             value={formData.currentChickenCount}
             onChange={(e) => setFormData(prev => ({ ...prev, currentChickenCount: parseInt(e.target.value) || 0 }))}
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
             placeholder="0"
             required
           />
-        </div>
-
-        {/* Summary */}
-        <div className="bg-gray-50 rounded-lg p-4">
-          <h4 className="text-sm font-medium text-gray-700 mb-2">Report Summary</h4>
-          <div className="text-sm text-gray-600 space-y-1">
-            <p>Total Eggs: {Object.values(formData.eggVolumes).reduce((sum, count) => sum + count, 0)}</p>
-            <p>Feed Used: {formData.feedVolumeKg} kg</p>
-            <p>Deaths: {formData.deadChickenVolume}</p>
-            <p>Living Chickens: {formData.currentChickenCount}</p>
-          </div>
         </div>
 
         {/* Submit Button */}
@@ -295,10 +278,10 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
               </svg>
-              Submitting Report...
+              {t.submitting}
             </div>
           ) : (
-            'Submit Daily Report'
+            t.submitReport
           )}
         </button>
       </form>
