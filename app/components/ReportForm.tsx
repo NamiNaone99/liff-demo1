@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import type { ChickenReport, EggVolume } from '../types/report';
-import { reportService } from '../services/reportService';
 import { useTranslation, type Language } from '../i18n/translations';
 
 interface ReportFormProps {
@@ -18,24 +17,21 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
   const [formData, setFormData] = useState({
     name: userName,
     eggVolumes: {
-      size0: '' as any,
-      size1: '' as any,
-      size2: '' as any,
-      size3: '' as any,
-      size4: '' as any,
-      size5: '' as any,
-    } as EggVolume,
-    feedVolumeKg: '' as any,
-    deadChickenVolume: '' as any,
-    sickChickenCount: '' as any,
+      size0: '' as string | number,
+      size1: '' as string | number,
+      size2: '' as string | number,
+      size3: '' as string | number,
+      size4: '' as string | number,
+      size5: '' as string | number,
+    },
+    feedVolumeKg: '' as string | number,
+    deadChickenVolume: '' as string | number,
+    sickChickenCount: '' as string | number,
     sickChickenCause: '',
-    currentChickenCount: '' as any,
+    currentChickenCount: '' as string | number,
   });
 
-  const [testingConnection, setTestingConnection] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState<string | null>(null);
-
-  const handleEggVolumeChange = (size: keyof EggVolume, value: number) => {
+  const handleEggVolumeChange = (size: keyof EggVolume, value: string | number) => {
     setFormData(prev => ({
       ...prev,
       eggVolumes: {
@@ -49,7 +45,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
     e.preventDefault();
     
     // Helper to convert value to number with default 0
-    const toNumber = (val: any) => {
+    const toNumber = (val: string | number) => {
       if (val === '' || val === null || val === undefined) return 0;
       return Number(val);
     };
@@ -76,100 +72,11 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
     await onSubmit(report);
   };
 
-  const resetForm = () => {
-    setFormData({
-      name: userName,
-      eggVolumes: {
-        size0: '' as any,
-        size1: '' as any,
-        size2: '' as any,
-        size3: '' as any,
-        size4: '' as any,
-        size5: '' as any,
-      },
-      feedVolumeKg: '' as any,
-      deadChickenVolume: '' as any,
-      sickChickenCount: '' as any,
-      sickChickenCause: '',
-      currentChickenCount: '' as any,
-    });
-    setConnectionStatus(null);
-  };
-
-  const testConnection = async () => {
-    setTestingConnection(true);
-    setConnectionStatus(null);
-    
-    try {
-      const result = await reportService.testConnection();
-      if (result.success) {
-        setConnectionStatus('✅ Connection successful! Google Apps Script is reachable.');
-      } else {
-        setConnectionStatus(`❌ Connection failed: ${result.message}`);
-        console.error('Connection test details:', result.details);
-      }
-    } catch (error) {
-      setConnectionStatus(`❌ Connection error: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    } finally {
-      setTestingConnection(false);
-    }
-  };
-
-  const testPostRequest = async () => {
-    setTestingConnection(true);
-    setConnectionStatus(null);
-    
-    try {
-      // Create a minimal test report
-      const testReport: ChickenReport = {
-        name: 'Test User',
-        timestamp: new Date().toISOString(),
-        eggVolumes: {
-          size0: 1,
-          size1: 2,
-          size2: 3,
-          size3: 4,
-          size4: 5,
-          size5: 6,
-        },
-        feedVolumeKg: 10.5,
-        deadChickenVolume: 0,
-        currentChickenCount: 100,
-        sickChickenCount: 0,
-        sickChickenCause: '',
-      };
-
-      console.log('Testing POST request with data:', testReport);
-      const result = await reportService.submitReport(testReport);
-      
-      if (result.success) {
-        setConnectionStatus('✅ POST test successful! Report was saved to Google Sheets.');
-      } else {
-        setConnectionStatus(`❌ POST test failed: ${result.message}`);
-      }
-    } catch (error) {
-      setConnectionStatus(`❌ POST test error: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    } finally {
-      setTestingConnection(false);
-    }
-  };
-
   return (
     <div className="bg-white rounded-lg shadow-md p-6 mb-6">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-bold text-gray-800">{t.fromtitle}</h2>
       </div>
-      
-      {/* Connection Status */}
-      {connectionStatus && (
-        <div className={`mb-4 p-3 rounded-lg text-sm ${
-          connectionStatus.includes('✅') 
-            ? 'bg-green-50 text-green-800 border border-green-200' 
-            : 'bg-red-50 text-red-800 border border-red-200'
-        }`}>
-          {connectionStatus}
-        </div>
-      )}
       
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Reporter Name */}
@@ -201,7 +108,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
                   type="number"
                   id={size}
                   value={formData.eggVolumes[size]}
-                  onChange={(e) => handleEggVolumeChange(size, e.target.value === '' ? '' as any : parseInt(e.target.value))}
+                  onChange={(e) => handleEggVolumeChange(size, e.target.value === '' ? '' : parseInt(e.target.value))}
                   className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
                 />
               </div>
@@ -218,7 +125,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
             type="number"
             id="feedVolume"
             value={formData.feedVolumeKg}
-            onChange={(e) => setFormData(prev => ({ ...prev, feedVolumeKg: e.target.value === '' ? '' as any : parseFloat(e.target.value) }))}
+            onChange={(e) => setFormData(prev => ({ ...prev, feedVolumeKg: e.target.value === '' ? '' : parseFloat(e.target.value) }))}
             className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
           />
         </div>
@@ -232,7 +139,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
             type="number"
             id="deadChicken"
             value={formData.deadChickenVolume}
-            onChange={(e) => setFormData(prev => ({ ...prev, deadChickenVolume: e.target.value === '' ? '' as any : parseInt(e.target.value) }))}
+            onChange={(e) => setFormData(prev => ({ ...prev, deadChickenVolume: e.target.value === '' ? '' : parseInt(e.target.value) }))}
             className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
           />
         </div>
@@ -246,7 +153,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
             type="number"
             id="sickChicken"
             value={formData.sickChickenCount}
-            onChange={(e) => setFormData(prev => ({ ...prev, sickChickenCount: e.target.value === '' ? '' as any : parseInt(e.target.value) }))}
+            onChange={(e) => setFormData(prev => ({ ...prev, sickChickenCount: e.target.value === '' ? '' : parseInt(e.target.value) }))}
             className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
             placeholder=""
           />

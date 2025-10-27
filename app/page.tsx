@@ -29,6 +29,7 @@ export default function Home() {
   const [messageText, setMessageText] = useState('Hello from LIFF app!');
   const [sendingMessage, setSendingMessage] = useState(false);
   const [submittingReport, setSubmittingReport] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isDevMode, setIsDevMode] = useState(false);
   const [language, setLanguage] = useState<Language>('th');
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
