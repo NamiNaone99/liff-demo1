@@ -8,14 +8,14 @@ export interface EggVolume {
 }
 
 export interface ChickenReport {
-  name: string; // Reporter name
+  name: string; // Reporter name (required)
   timestamp: string; // ISO timestamp
   eggVolumes: EggVolume; // Eggs by size
   feedVolumeKg: number; // Volume of fed food in kg
   deadChickenVolume: number; // Volume of dead chickens
   currentChickenCount: number; // How many chickens now
-  sickChickenCount?: number; // Volume of sick chickens (optional)
-  sickChickenCause?: string; // Cause of sick chickens if known (optional)
+  sickChickenCount: number; // Volume of sick chickens
+  sickChickenCause: string; // Cause of sick chickens if known
 }
 
 export interface ReportSubmissionResponse {

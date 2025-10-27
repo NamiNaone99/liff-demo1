@@ -18,18 +18,18 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
   const [formData, setFormData] = useState({
     name: userName,
     eggVolumes: {
-      size0: 0,
-      size1: 0,
-      size2: 0,
-      size3: 0,
-      size4: 0,
-      size5: 0,
+      size0: '' as any,
+      size1: '' as any,
+      size2: '' as any,
+      size3: '' as any,
+      size4: '' as any,
+      size5: '' as any,
     } as EggVolume,
-    feedVolumeKg: 0,
-    deadChickenVolume: 0,
-    sickChickenCount: 0,
+    feedVolumeKg: '' as any,
+    deadChickenVolume: '' as any,
+    sickChickenCount: '' as any,
     sickChickenCause: '',
-    currentChickenCount: 0,
+    currentChickenCount: '' as any,
   });
 
   const [testingConnection, setTestingConnection] = useState(false);
@@ -48,17 +48,31 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Helper to convert value to number with default 0
+    const toNumber = (val: any) => {
+      if (val === '' || val === null || val === undefined) return 0;
+      return Number(val);
+    };
+    
     const report: ChickenReport = {
-      name: formData.name,
+      name: formData.name.trim(),
       timestamp: new Date().toISOString(),
-      eggVolumes: formData.eggVolumes,
-      feedVolumeKg: formData.feedVolumeKg,
-      deadChickenVolume: formData.deadChickenVolume,
-      currentChickenCount: formData.currentChickenCount,
-      ...(formData.sickChickenCount > 0 && { sickChickenCount: formData.sickChickenCount }),
-      ...(formData.sickChickenCause.trim() && { sickChickenCause: formData.sickChickenCause }),
+      eggVolumes: {
+        size0: toNumber(formData.eggVolumes.size0),
+        size1: toNumber(formData.eggVolumes.size1),
+        size2: toNumber(formData.eggVolumes.size2),
+        size3: toNumber(formData.eggVolumes.size3),
+        size4: toNumber(formData.eggVolumes.size4),
+        size5: toNumber(formData.eggVolumes.size5),
+      },
+      feedVolumeKg: toNumber(formData.feedVolumeKg),
+      deadChickenVolume: toNumber(formData.deadChickenVolume),
+      currentChickenCount: toNumber(formData.currentChickenCount),
+      sickChickenCount: toNumber(formData.sickChickenCount),
+      sickChickenCause: formData.sickChickenCause.trim(),
     };
 
+    console.log('Submitting report:', report);
     await onSubmit(report);
   };
 
@@ -66,18 +80,18 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
     setFormData({
       name: userName,
       eggVolumes: {
-        size0: 0,
-        size1: 0,
-        size2: 0,
-        size3: 0,
-        size4: 0,
-        size5: 0,
+        size0: '' as any,
+        size1: '' as any,
+        size2: '' as any,
+        size3: '' as any,
+        size4: '' as any,
+        size5: '' as any,
       },
-      feedVolumeKg: 0,
-      deadChickenVolume: 0,
-      sickChickenCount: 0,
+      feedVolumeKg: '' as any,
+      deadChickenVolume: '' as any,
+      sickChickenCount: '' as any,
       sickChickenCause: '',
-      currentChickenCount: 0,
+      currentChickenCount: '' as any,
     });
     setConnectionStatus(null);
   };
@@ -121,6 +135,8 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
         feedVolumeKg: 10.5,
         deadChickenVolume: 0,
         currentChickenCount: 100,
+        sickChickenCount: 0,
+        sickChickenCause: '',
       };
 
       console.log('Testing POST request with data:', testReport);
@@ -141,7 +157,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
   return (
     <div className="bg-white rounded-lg shadow-md p-6 mb-6">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-gray-800">{t.dailyFarmReport}</h2>
+        <h2 className="text-xl font-bold text-gray-800">{t.fromtitle}</h2>
       </div>
       
       {/* Connection Status */}
@@ -159,7 +175,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
         {/* Reporter Name */}
         <div>
           <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
-            {t.reporterName}
+            {t.reporterName} <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -184,11 +200,9 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
                 <input
                   type="number"
                   id={size}
-                  min="0"
                   value={formData.eggVolumes[size]}
-                  onChange={(e) => handleEggVolumeChange(size, parseInt(e.target.value) || 0)}
+                  onChange={(e) => handleEggVolumeChange(size, e.target.value === '' ? '' as any : parseInt(e.target.value))}
                   className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
-                  placeholder="0"
                 />
               </div>
             ))}
@@ -203,13 +217,9 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
           <input
             type="number"
             id="feedVolume"
-            min="0"
-            step="0.1"
             value={formData.feedVolumeKg}
-            onChange={(e) => setFormData(prev => ({ ...prev, feedVolumeKg: parseFloat(e.target.value) || 0 }))}
+            onChange={(e) => setFormData(prev => ({ ...prev, feedVolumeKg: e.target.value === '' ? '' as any : parseFloat(e.target.value) }))}
             className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
-            placeholder="0.0"
-            required
           />
         </div>
 
@@ -221,12 +231,9 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
           <input
             type="number"
             id="deadChicken"
-            min="0"
             value={formData.deadChickenVolume}
-            onChange={(e) => setFormData(prev => ({ ...prev, deadChickenVolume: parseInt(e.target.value) || 0 }))}
+            onChange={(e) => setFormData(prev => ({ ...prev, deadChickenVolume: e.target.value === '' ? '' as any : parseInt(e.target.value) }))}
             className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
-            placeholder="0"
-            required
           />
         </div>
 
@@ -238,11 +245,10 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
           <input
             type="number"
             id="sickChicken"
-            min="0"
             value={formData.sickChickenCount}
-            onChange={(e) => setFormData(prev => ({ ...prev, sickChickenCount: parseInt(e.target.value) || 0 }))}
+            onChange={(e) => setFormData(prev => ({ ...prev, sickChickenCount: e.target.value === '' ? '' as any : parseInt(e.target.value) }))}
             className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
-            placeholder="0"
+            placeholder=""
           />
         </div>
 

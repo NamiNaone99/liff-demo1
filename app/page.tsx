@@ -31,6 +31,8 @@ export default function Home() {
   const [submittingReport, setSubmittingReport] = useState(false);
   const [isDevMode, setIsDevMode] = useState(false);
   const [language, setLanguage] = useState<Language>('th');
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [luckyNumber, setLuckyNumber] = useState('00');
   
   const t = useTranslation(language);
 
@@ -56,7 +58,10 @@ export default function Home() {
       const result = await reportService.submitReport(report);
       
       if (result.success) {
-        alert('Report submitted successfully!');
+        // Generate random two-digit lucky number
+        const randomNumber = Math.floor(Math.random() * 100).toString().padStart(2, '0');
+        setLuckyNumber(randomNumber);
+        setShowSuccessPopup(true);
         // Optionally send notification via LINE if in client
         if (data?.isInClient && isLoggedIn) {
           try {
@@ -119,6 +124,78 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gray-100">
+      {/* Success Popup Modal with Backdrop Blur */}
+      {showSuccessPopup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Blurred Backdrop - Click to close */}
+          <div 
+            className="absolute inset-0 backdrop-blur-md bg-white/30"
+            onClick={() => setShowSuccessPopup(false)}
+          ></div>
+          
+          {/* Confetti Animation */}
+          <div className="confetti-container">
+            {[...Array(50)].map((_, i) => (
+              <div
+                key={i}
+                className="confetti"
+                style={{
+                  left: `${Math.random() * 100}%`,
+                  animationDelay: `${Math.random() * 3}s`,
+                  backgroundColor: ['#FFC700', '#FF0080', '#7928CA', '#FF4D4D', '#00DFD8', '#10B981'][Math.floor(Math.random() * 6)],
+                }}
+              />
+            ))}
+          </div>
+          
+          {/* Modal Content */}
+          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full animate-scale-bounce relative z-10">
+            <div className="text-center">
+              {/* Success Icon with pulse animation */}
+              <div className="w-24 h-24 bg-gradient-to-br from-green-400 to-green-600 rounded-full mx-auto mb-4 flex items-center justify-center animate-pulse-scale shadow-lg">
+                <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              
+              {/* Success Message */}
+              <h2 className="text-3xl font-bold text-gray-800 mb-3 animate-slide-up">
+                {language === 'th' ? '🎉 สำเร็จ! 🎉' : '🎉 Success! 🎉'}
+              </h2>
+              <p className="text-gray-600 mb-2 text-lg animate-slide-up-delay">
+                {language === 'th' 
+                  ? 'เลขนำโชคของคุณวันนี้' 
+                  : 'Your lucky number today'}
+              </p>
+              
+              {/* Lucky Number Display */}
+              <div className="text-6xl font-bold text-green-600 mb-6 animate-pulse-scale">
+                {luckyNumber}
+              </div>
+              
+              {/* Action Buttons */}
+              <div className="flex flex-col space-y-3">
+                <button
+                  onClick={() => {
+                    setShowSuccessPopup(false);
+                    window.location.reload();
+                  }}
+                  className="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-3 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-300 font-medium shadow-lg hover:shadow-xl transform hover:scale-105"
+                >
+                  {language === 'th' ? 'ส่งรายงานอีกครั้ง' : 'Submit Another Report'}
+                </button>
+                <button
+                  onClick={() => setShowSuccessPopup(false)}
+                  className="bg-gray-100 text-gray-700 px-6 py-3 rounded-xl hover:bg-gray-200 transition-all duration-300 font-medium transform hover:scale-105"
+                >
+                  {language === 'th' ? 'ปิด' : 'Close'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <header className="bg-white shadow-sm border-b">
         <div className="max-w-4xl mx-auto px-4 py-4">

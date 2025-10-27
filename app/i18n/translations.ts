@@ -34,6 +34,7 @@ export interface Translations {
   no: string;
 
   // Report Form
+  fromtitle: string;
   reporterName: string;
   enterYourName: string;
   eggCollection: string;
@@ -104,6 +105,7 @@ export const translations: Record<Language, Translations> = {
     no: 'No',
 
     // Report Form
+    fromtitle: 'Chicken Farm Daily Report',
     reporterName: 'Reporter Name',
     enterYourName: 'Enter your name',
     eggCollection: 'Egg Collection',
@@ -172,6 +174,7 @@ export const translations: Record<Language, Translations> = {
     no: 'ไม่',
 
     // Report Form
+    fromtitle: 'แบบฟอร์มรายงาน',
     reporterName: 'ชื่อผู้รายงาน',
     enterYourName: 'กรอกชื่อของคุณ',
     eggCollection: 'จำนวนไข่แต่ละไซส์',

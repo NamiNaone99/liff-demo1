@@ -79,10 +79,13 @@ function handlePost(e) {
     }
     
     console.log('Final parsed data:', data);
+    console.log('Data type:', typeof data);
+    console.log('Data keys:', Object.keys(data));
     
     // Validate the data
     if (!validateReportData(data)) {
       console.error('Data validation failed');
+      console.error('Failed data object:', JSON.stringify(data));
       return createResponse(false, 'Invalid report data structure');
     }
     
@@ -112,31 +115,52 @@ function doPost(e) {
  * Validate the incoming report data
  */
 function validateReportData(data) {
+  console.log('Starting validation...');
+  console.log('Data:', JSON.stringify(data));
+  
   if (!data || typeof data !== 'object') {
+    console.error('Data is not an object');
     return false;
   }
   
-  // Check required fields
-  const requiredFields = ['name', 'timestamp', 'eggVolumes', 'feedVolumeKg', 'deadChickenVolume', 'currentChickenCount'];
+  // Required fields
+  const requiredFields = ['name', 'timestamp', 'eggVolumes', 'feedVolumeKg', 'deadChickenVolume', 'currentChickenCount', 'sickChickenCount'];
   
   for (const field of requiredFields) {
     if (!(field in data)) {
+      console.error('Missing required field:', field);
       return false;
     }
   }
   
-  // Check egg volumes structure
-  if (!data.eggVolumes || typeof data.eggVolumes !== 'object') {
+  console.log('Required fields check passed');
+  
+  // Validate eggVolumes structure
+  if (typeof data.eggVolumes !== 'object') {
+    console.error('eggVolumes is not an object');
     return false;
   }
   
   const eggSizes = ['size0', 'size1', 'size2', 'size3', 'size4', 'size5'];
   for (const size of eggSizes) {
     if (!(size in data.eggVolumes) || typeof data.eggVolumes[size] !== 'number') {
+      console.error('Invalid or missing egg volume for', size, '- value:', data.eggVolumes[size]);
       return false;
     }
   }
   
+  console.log('eggVolumes validation passed');
+  
+  // Validate numeric fields
+  const numericFields = ['feedVolumeKg', 'deadChickenVolume', 'currentChickenCount', 'sickChickenCount'];
+  for (const field of numericFields) {
+    if (typeof data[field] !== 'number') {
+      console.error('Invalid type for numeric field:', field, '- value:', data[field], 'type:', typeof data[field]);
+      return false;
+    }
+  }
+  
+  console.log('All validation passed successfully!');
   return true;
 }
 
@@ -149,6 +173,11 @@ function saveToSheet(data) {
   
   // Prepare the row data
   const timestamp = new Date(data.timestamp);
+  
+  // Calculate total eggs
+  const totalEggs = data.eggVolumes.size0 + data.eggVolumes.size1 + data.eggVolumes.size2 + 
+                    data.eggVolumes.size3 + data.eggVolumes.size4 + data.eggVolumes.size5;
+  
   const rowData = [
     data.name,                           // A: Name
     timestamp,                           // B: Timestamp
@@ -161,9 +190,9 @@ function saveToSheet(data) {
     data.feedVolumeKg,                  // I: Feed Volume (kg)
     data.deadChickenVolume,             // J: Dead Chicken Count
     data.currentChickenCount,           // K: Current Chicken Count
-    // Calculated fields
-    data.eggVolumes.size0 + data.eggVolumes.size1 + data.eggVolumes.size2 + 
-    data.eggVolumes.size3 + data.eggVolumes.size4 + data.eggVolumes.size5  // L: Total Eggs
+    totalEggs,                          // L: Total Eggs
+    data.sickChickenCount,              // M: Sick Chicken Count
+    data.sickChickenCause || ''         // N: Sick Chicken Cause
   ];
   
   // Append the row
@@ -204,7 +233,9 @@ function getOrCreateSheet() {
       'Feed Volume (kg)',
       'Dead Chicken Count',
       'Current Chicken Count',
-      'Total Eggs'
+      'Total Eggs',
+      'Sick Chicken Count',
+      'Sick Chicken Cause'
     ];
     
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
