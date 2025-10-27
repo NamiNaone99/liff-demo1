@@ -147,7 +147,7 @@ export const translations: Record<Language, Translations> = {
     login: 'เข้าสู่ระบบด้วย LINE',
 
     // Welcome Message
-    dailyFarmReport: '🐓 รายงานฟาร์มไก่ประจำวัน',
+    dailyFarmReport: 'รายงานฟาร์มไก่ประจำวัน',
     welcomeMessage: 'ยินดีต้อนรับ! กรุณากรอกรายงานฟาร์มไก่ประจำวันด้านล่าง',
     loggedInAs: 'เข้าสู่ระบบในชื่อ:',
 
@@ -174,10 +174,10 @@ export const translations: Record<Language, Translations> = {
     enterYourName: 'กรอกชื่อของคุณ',
     eggCollection: 'การเก็บไข่',
     eggsBySize: 'ไข่ (แยกตามขนาด)',
-    sizeEggs: 'ไข่ขนาด {size}',
+    sizeEggs: '🐣ไข่เบอร์ {size}',
     feedVolume: 'ปริมาณอาหาร',
     feedVolumeKg: 'ปริมาณอาหาร (กก.)',
-    deadChickenCount: 'จำนวนไก่ตาย',
+    deadChickenCount: '💀จำนวนไก่ตาย',
     currentChickenPopulation: 'จำนวนไก่ปัจจุบัน',
     submitReport: 'ส่งรายงาน',
     submitting: 'กำลังส่ง...',
