@@ -41,6 +41,8 @@ export interface Translations {
   feedVolume: string;
   feedVolumeKg: string;
   deadChickenCount: string;
+  sickChickenCount: string;
+  sickChickenCause: string;
   currentChickenPopulation: string;
   submitReport: string;
   submitting: string;
@@ -109,6 +111,8 @@ export const translations: Record<Language, Translations> = {
     feedVolume: 'Feed Volume',
     feedVolumeKg: 'Feed Volume (kg)',
     deadChickenCount: 'Dead Chicken Count',
+    sickChickenCount: 'Sick Chicken Count',
+    sickChickenCause: 'Cause of Sick Chickens (if known)',
     currentChickenPopulation: 'Current Chicken Population',
     submitReport: 'Submit Report',
     submitting: 'Submitting...',
@@ -171,10 +175,12 @@ export const translations: Record<Language, Translations> = {
     reporterName: 'ชื่อผู้รายงาน',
     enterYourName: 'กรอกชื่อของคุณ',
     eggCollection: 'จำนวนไข่แต่ละไซส์',
-    sizeEggs: 'ไข่เบอร์ {size}',
+    sizeEggs: '🐣เบอร์ {size}',
     feedVolume: 'ปริมาณอาหาร',
     feedVolumeKg: 'ปริมาณอาหาร (กก.)',
-    deadChickenCount: 'จำนวนไก่ตาย',
+    deadChickenCount: '☠️จำนวนไก่ตาย',
+    sickChickenCount: 'จำนวนไก่ป่วย',
+    sickChickenCause: 'สาเหตุไก่ป่วย (ถ้าทราบ)',
     currentChickenPopulation: 'จำนวนไก่ปัจจุบัน',
     submitReport: 'ส่งรายงาน',
     submitting: 'กำลังส่ง...',

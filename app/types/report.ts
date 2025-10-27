@@ -14,6 +14,8 @@ export interface ChickenReport {
   feedVolumeKg: number; // Volume of fed food in kg
   deadChickenVolume: number; // Volume of dead chickens
   currentChickenCount: number; // How many chickens now
+  sickChickenCount?: number; // Volume of sick chickens (optional)
+  sickChickenCause?: string; // Cause of sick chickens if known (optional)
 }
 
 export interface ReportSubmissionResponse {

@@ -27,6 +27,8 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
     } as EggVolume,
     feedVolumeKg: 0,
     deadChickenVolume: 0,
+    sickChickenCount: 0,
+    sickChickenCause: '',
     currentChickenCount: 0,
   });
 
@@ -53,6 +55,8 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
       feedVolumeKg: formData.feedVolumeKg,
       deadChickenVolume: formData.deadChickenVolume,
       currentChickenCount: formData.currentChickenCount,
+      ...(formData.sickChickenCount > 0 && { sickChickenCount: formData.sickChickenCount }),
+      ...(formData.sickChickenCause.trim() && { sickChickenCause: formData.sickChickenCause }),
     };
 
     await onSubmit(report);
@@ -71,6 +75,8 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
       },
       feedVolumeKg: 0,
       deadChickenVolume: 0,
+      sickChickenCount: 0,
+      sickChickenCause: '',
       currentChickenCount: 0,
     });
     setConnectionStatus(null);
@@ -224,7 +230,38 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
           />
         </div>
 
-        {/* Current Chicken Count */}
+        {/* Sick Chicken Count */}
+        <div>
+          <label htmlFor="sickChicken" className="block text-sm font-medium text-gray-700 mb-2">
+            {t.sickChickenCount}
+          </label>
+          <input
+            type="number"
+            id="sickChicken"
+            min="0"
+            value={formData.sickChickenCount}
+            onChange={(e) => setFormData(prev => ({ ...prev, sickChickenCount: parseInt(e.target.value) || 0 }))}
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
+            placeholder="0"
+          />
+        </div>
+
+        {/* Sick Chicken Cause */}
+        <div>
+          <label htmlFor="sickChickenCause" className="block text-sm font-medium text-gray-700 mb-2">
+            {t.sickChickenCause}
+          </label>
+          <input
+            type="text"
+            id="sickChickenCause"
+            value={formData.sickChickenCause}
+            onChange={(e) => setFormData(prev => ({ ...prev, sickChickenCause: e.target.value }))}
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
+            placeholder=""
+          />
+        </div>
+
+        {/* Current Chicken Count
         <div>
           <label htmlFor="currentChickens" className="block text-sm font-medium text-gray-700 mb-2">
             {t.currentChickenPopulation}
@@ -239,7 +276,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
             placeholder="0"
             required
           />
-        </div>
+        </div> */}
 
         {/* Submit Button */}
         <button
