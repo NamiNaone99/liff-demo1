@@ -174,7 +174,7 @@ export const translations: Record<Language, Translations> = {
     sizeEggs: 'ไข่เบอร์ {size}',
     feedVolume: 'ปริมาณอาหาร',
     feedVolumeKg: 'ปริมาณอาหาร (กก.)',
-    deadChickenCount: '💀จำนวนไก่ตาย',
+    deadChickenCount: 'จำนวนไก่ตาย',
     currentChickenPopulation: 'จำนวนไก่ปัจจุบัน',
     submitReport: 'ส่งรายงาน',
     submitting: 'กำลังส่ง...',

@@ -137,21 +137,11 @@ export default function Home() {
                 onClick={() => setLanguage(language === 'en' ? 'th' : 'en')}
                 className="px-3 py-1 rounded-lg text-xs font-medium bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors"
               >
-                {language === 'en' ? '🇹🇭 TH' : '🇬🇧 EN'}
+                {language === 'en' ? 'TH' : 'EN'}
               </button>
               
               {/* Dev Mode Toggle */}
-              <button
-                onClick={() => setIsDevMode(!isDevMode)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
-                  isDevMode 
-                    ? 'bg-yellow-500 text-white hover:bg-yellow-600' 
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                }`}
-              >
-                {isDevMode ? t.devMode : t.visitorMode}
-              </button>
-              
+
               {isLoggedIn ? (
                 <button
                   onClick={logout}
