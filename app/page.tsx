@@ -30,7 +30,7 @@ export default function Home() {
   const [sendingMessage, setSendingMessage] = useState(false);
   const [submittingReport, setSubmittingReport] = useState(false);
   const [isDevMode, setIsDevMode] = useState(false);
-  const [language, setLanguage] = useState<Language>('en');
+  const [language, setLanguage] = useState<Language>('th');
   
   const t = useTranslation(language);
 

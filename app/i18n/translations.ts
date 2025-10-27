@@ -37,7 +37,6 @@ export interface Translations {
   reporterName: string;
   enterYourName: string;
   eggCollection: string;
-  eggsBySize: string;
   sizeEggs: string;
   feedVolume: string;
   feedVolumeKg: string;
@@ -80,7 +79,7 @@ export const translations: Record<Language, Translations> = {
     login: 'Login with LINE',
 
     // Welcome Message
-    dailyFarmReport: '🐓 Daily Farm Report',
+    dailyFarmReport: 'Daily Farm Report',
     welcomeMessage: 'Welcome! Please submit your daily chicken farm report below.',
     loggedInAs: 'Logged in as:',
 
@@ -106,7 +105,6 @@ export const translations: Record<Language, Translations> = {
     reporterName: 'Reporter Name',
     enterYourName: 'Enter your name',
     eggCollection: 'Egg Collection',
-    eggsBySize: 'Eggs (by size)',
     sizeEggs: 'Size {size} Eggs',
     feedVolume: 'Feed Volume',
     feedVolumeKg: 'Feed Volume (kg)',
@@ -172,9 +170,8 @@ export const translations: Record<Language, Translations> = {
     // Report Form
     reporterName: 'ชื่อผู้รายงาน',
     enterYourName: 'กรอกชื่อของคุณ',
-    eggCollection: 'การเก็บไข่',
-    eggsBySize: 'ไข่ (แยกตามขนาด)',
-    sizeEggs: '🐣ไข่เบอร์ {size}',
+    eggCollection: 'จำนวนไข่แต่ละไซส์',
+    sizeEggs: 'ไข่เบอร์ {size}',
     feedVolume: 'ปริมาณอาหาร',
     feedVolumeKg: 'ปริมาณอาหาร (กก.)',
     deadChickenCount: '💀จำนวนไก่ตาย',

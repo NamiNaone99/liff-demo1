@@ -135,32 +135,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
   return (
     <div className="bg-white rounded-lg shadow-md p-6 mb-6">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-gray-800">Daily Chicken Farm Report</h2>
-        <div className="flex items-center space-x-2">
-          <button
-            type="button"
-            onClick={testConnection}
-            disabled={testingConnection}
-            className="text-sm bg-blue-100 text-blue-700 px-3 py-1 rounded-lg hover:bg-blue-200 disabled:opacity-50 transition-colors"
-          >
-            {testingConnection ? t.testing : 'Test GET'}
-          </button>
-          <button
-            type="button"
-            onClick={testPostRequest}
-            disabled={testingConnection}
-            className="text-sm bg-green-100 text-green-700 px-3 py-1 rounded-lg hover:bg-green-200 disabled:opacity-50 transition-colors"
-          >
-            {testingConnection ? t.testing : 'Test POST'}
-          </button>
-          <button
-            type="button"
-            onClick={resetForm}
-            className="text-sm text-gray-500 hover:text-gray-700 underline"
-          >
-            Reset Form
-          </button>
-        </div>
+        <h2 className="text-xl font-bold text-gray-800">{t.dailyFarmReport}</h2>
       </div>
       
       {/* Connection Status */}
@@ -193,7 +168,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
 
         {/* Egg Volumes by Size */}
         <div>
-          <h3 className="text-lg font-semibold text-gray-700 mb-3">{t.eggCollection} ({t.eggsBySize})</h3>
+          <h3 className="text-lg font-semibold text-gray-700 mb-3">{t.eggCollection}</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {(['size0', 'size1', 'size2', 'size3', 'size4', 'size5'] as const).map((size) => (
               <div key={size}>
