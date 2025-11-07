@@ -35,6 +35,7 @@ export default function Home() {
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [consecutiveDays, setConsecutiveDays] = useState(1);
   const [farmName, setFarmName] = useState<string>('');
+  const [formKey, setFormKey] = useState(0); // Key to force form reset
   
   const t = useTranslation(language);
 
@@ -183,7 +184,11 @@ export default function Home() {
                   {t.submitAnotherReport}
                 </button>
                 <button
-                  onClick={() => setShowSuccessPopup(false)}
+                  onClick={() => {
+                    setShowSuccessPopup(false);
+                    // Reset form by incrementing key to force re-render
+                    setFormKey(prev => prev + 1);
+                  }}
                   className="bg-gray-100 text-gray-700 px-8 py-4 rounded-xl hover:bg-gray-200 transition-all duration-300 font-bold text-lg transform hover:scale-105"
                 >
                   {t.close}
@@ -303,6 +308,7 @@ export default function Home() {
                 {/* Daily Report Form - Visitor Mode */}
                 {isReady && (
                   <ReportForm 
+                    key={formKey}
                     onSubmit={handleReportSubmit} 
                     isSubmitting={submittingReport}
                     userName={profile?.displayName || ''}
@@ -327,6 +333,7 @@ export default function Home() {
             {/* Daily Report Form - Dev Mode */}
             {isReady && (
               <ReportForm 
+                key={formKey}
                 onSubmit={handleReportSubmit} 
                 isSubmitting={submittingReport}
                 userName={profile?.displayName || ''}

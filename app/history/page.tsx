@@ -16,21 +16,41 @@ export default function HistoryPage() {
   const [consecutiveDays, setConsecutiveDays] = useState(0);
   const [farmName, setFarmName] = useState<string>('');
   const [language] = useState<'th' | 'en'>('th');
+  const [error, setError] = useState<string>('');
 
   const t = useTranslation(language);
 
   const loadHistory = useCallback(async () => {
-    if (!profile?.userId) return;
+    if (!profile?.userId) {
+      console.log('No user ID available for loading history');
+      return;
+    }
     
     setLoading(true);
+    setError('');
+    console.log('Loading history for user:', profile.userId);
+    
     try {
       const result = await reportService.getReportHistory(profile.userId);
+      console.log('History result:', result);
+      
       if (result.success && result.reports) {
         setReports(result.reports as ChickenReport[]);
         setConsecutiveDays(result.consecutiveDays || 0);
+        setError('');
+        console.log('Loaded', result.reports.length, 'reports');
+      } else {
+        console.error('Failed to load history:', result.message);
+        setError(result.message || 'Failed to load history');
+        setReports([]);
+        setConsecutiveDays(0);
       }
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       console.error('Failed to load history:', error);
+      setError(errorMessage);
+      setReports([]);
+      setConsecutiveDays(0);
     } finally {
       setLoading(false);
     }
@@ -226,18 +246,45 @@ export default function HistoryPage() {
             <h2 className="text-xl font-bold text-gray-800">
               {language === 'th' ? 'ประวัติการส่งรายงาน' : 'Report History'}
             </h2>
-            <button
-              onClick={loadHistory}
-              disabled={loading}
-              className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-gray-400 transition-colors text-sm"
-            >
-              {loading 
-                ? (language === 'th' ? 'กำลังโหลด...' : 'Loading...') 
-                : (language === 'th' ? '🔄 รีเฟรช' : '🔄 Refresh')}
-            </button>
+            <div className="flex space-x-2">
+              <button
+                onClick={loadHistory}
+                disabled={loading}
+                className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-gray-400 transition-colors text-sm"
+              >
+                {loading 
+                  ? (language === 'th' ? 'กำลังโหลด...' : 'Loading...') 
+                  : (language === 'th' ? '🔄 รีเฟรช' : '🔄 Refresh')}
+              </button>
+              <button
+                onClick={() => {
+                  console.log('Manual debug - User ID:', profile?.userId);
+                  console.log('Profile:', profile);
+                  console.log('Reports:', reports);
+                }}
+                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm"
+              >
+                {language === 'th' ? '🔍 ดีบัก' : '🔍 Debug'}
+              </button>
+            </div>
           </div>
 
-          {loading ? (
+          {error ? (
+            <div className="text-center py-8">
+              <div className="w-16 h-16 bg-red-100 rounded-full mx-auto mb-4 flex items-center justify-center">
+                <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <p className="text-red-600 mb-4">{language === 'th' ? 'เกิดข้อผิดพลาด:' : 'Error:'} {error}</p>
+              <button
+                onClick={loadHistory}
+                className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
+              >
+                {language === 'th' ? 'ลองอีกครั้ง' : 'Try Again'}
+              </button>
+            </div>
+          ) : loading ? (
             <div className="text-center py-8">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
               <p className="text-gray-600 mt-4">{language === 'th' ? 'กำลังโหลดประวัติ...' : 'Loading history...'}</p>

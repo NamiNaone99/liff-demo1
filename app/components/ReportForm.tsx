@@ -10,9 +10,10 @@ interface ReportFormProps {
   userName?: string;
   farmName?: string;
   language: Language;
+  onReset?: () => void;
 }
 
-export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, userName = '', farmName = '', language }) => {
+export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, userName = '', farmName = '', language, onReset }) => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const t = useTranslation(language) as any; // Type assertion with safe fallbacks to handle runtime issues
   
@@ -22,6 +23,15 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
       return localStorage.getItem('farmName') || farmName || userName;
     }
     return farmName || userName;
+  };
+  
+  // Check if this is first time (no saved farm name)
+  const isFirstTime = () => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('farmName');
+      return !saved || saved.trim() === '';
+    }
+    return !farmName;
   };
   
   const [formData, setFormData] = useState({
@@ -39,12 +49,36 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
     currentChickenCount: '' as string | number,
   });
 
+  // Farm name editing state
+  const [isEditingFarmName, setIsEditingFarmName] = useState(isFirstTime());
+  const [tempFarmName, setTempFarmName] = useState('');
+
   // Save farm name to localStorage when it changes
   useEffect(() => {
     if (typeof window !== 'undefined' && formData.name) {
       localStorage.setItem('farmName', formData.name);
     }
   }, [formData.name]);
+
+  // Handle edit farm name
+  const handleEditFarmName = () => {
+    setTempFarmName(formData.name);
+    setIsEditingFarmName(true);
+  };
+
+  // Handle save farm name
+  const handleSaveFarmName = () => {
+    if (tempFarmName.trim()) {
+      setFormData(prev => ({ ...prev, name: tempFarmName.trim() }));
+      setIsEditingFarmName(false);
+    }
+  };
+
+  // Handle cancel edit farm name
+  const handleCancelEditFarmName = () => {
+    setTempFarmName('');
+    setIsEditingFarmName(false);
+  };
 
   const handleEggVolumeChange = (size: keyof EggVolume, value: string | number) => {
     setFormData(prev => ({
@@ -95,18 +129,55 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
         
         {/* Farm Name */}
         <div>
-          <label htmlFor="name" className="block text-base font-medium text-gray-700 mb-2">
+          <label className="block text-base font-medium text-gray-700 mb-2">
             {t.farmName || 'ชื่อฟาร์ม'} <span className="text-red-500">*</span>
           </label>
-          <input
-            type="text"
-            id="name"
-            value={formData.name}
-            onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-            className="w-full p-4 text-lg border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
-            placeholder={t.enterFarmName || 'กรอกชื่อฟาร์ม'}
-            required
-          />
+          
+          {isEditingFarmName ? (
+            // Editing mode
+            <div className="space-y-3">
+              <input
+                type="text"
+                value={tempFarmName}
+                onChange={(e) => setTempFarmName(e.target.value)}
+                className="w-full p-4 text-lg border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
+                placeholder={t.enterFarmName || 'กรอกชื่อฟาร์ม'}
+                required
+                autoFocus
+              />
+              <div className="flex space-x-2">
+                <button
+                  type="button"
+                  onClick={handleSaveFarmName}
+                  disabled={!tempFarmName.trim()}
+                  className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-gray-400 transition-colors text-sm"
+                >
+                  {t.saveFarmName || 'บันทึก'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancelEditFarmName}
+                  className="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors text-sm"
+                >
+                  {t.cancelEdit || 'ยกเลิก'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            // Display mode
+            <div className="flex items-center space-x-3">
+              <div className="flex-1 p-4 text-lg border border-gray-300 rounded-lg bg-gray-50 text-gray-900">
+                {formData.name || (t.enterFarmName || 'กรอกชื่อฟาร์ม')}
+              </div>
+              <button
+                type="button"
+                onClick={handleEditFarmName}
+                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm whitespace-nowrap"
+              >
+                {t.editFarmName || 'แก้ไขชื่อฟาร์ม'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

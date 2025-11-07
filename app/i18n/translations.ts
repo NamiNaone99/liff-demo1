@@ -39,6 +39,9 @@ export interface Translations {
   farmName: string;
   enterYourName: string;
   enterFarmName: string;
+  editFarmName: string;
+  saveFarmName: string;
+  cancelEdit: string;
   eggInfoTitle: string;
   eggCollectionTitle: string;
   eggCollection: string;
@@ -129,6 +132,9 @@ export const translations: Record<Language, Translations> = {
     farmName: 'Farm Name',
     enterYourName: 'Enter your name',
     enterFarmName: 'Enter farm name',
+    editFarmName: 'Edit Farm Name',
+    saveFarmName: 'Save',
+    cancelEdit: 'Cancel',
     eggInfoTitle: 'Egg Information',
     eggCollectionTitle: 'Number of Eggs Collected by Size (pieces)',
     eggCollection: 'Egg Collection',
@@ -217,6 +223,9 @@ export const translations: Record<Language, Translations> = {
     farmName: 'ชื่อฟาร์ม',
     enterYourName: 'กรอกชื่อของคุณ',
     enterFarmName: 'กรอกชื่อฟาร์ม',
+    editFarmName: 'แก้ไขชื่อฟาร์ม',
+    saveFarmName: 'บันทึก',
+    cancelEdit: 'ยกเลิก',
     eggInfoTitle: 'ข้อมูลไข่',
     eggCollectionTitle: 'จำนวนไข่แต่ละไซส์ที่เก็บได้ (ฟอง)',
     eggCollection: 'จำนวนไข่แต่ละไซส์',
