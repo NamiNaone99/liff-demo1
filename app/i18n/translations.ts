@@ -128,7 +128,7 @@ export const translations: Record<Language, Translations> = {
 
     // Report Form
     fromtitle: 'Chicken Farm Daily Report',
-    reporterName: 'Reporter Name',
+    reporterName: 'Line Name',
     farmName: 'Farm Name',
     enterYourName: 'Enter your name',
     enterFarmName: 'Enter farm name',
@@ -219,7 +219,7 @@ export const translations: Record<Language, Translations> = {
 
     // Report Form
     fromtitle: 'แบบฟอร์มรายงาน',
-    reporterName: 'ชื่อผู้รายงาน',
+    reporterName: 'ชื่อไลน์',
     farmName: 'ชื่อฟาร์ม',
     enterYourName: 'กรอกชื่อของคุณ',
     enterFarmName: 'กรอกชื่อฟาร์ม',

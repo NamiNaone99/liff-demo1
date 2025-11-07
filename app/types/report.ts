@@ -6,7 +6,7 @@ export interface EggVolume {
 }
 
 export interface ChickenReport {
-  name: string; // Reporter name (required)
+  name: string; // Line name (required)
   timestamp: string; // ISO timestamp
   eggVolumes: EggVolume; // Eggs by size
   feedVolumeKg: number; // Volume of fed food in kg

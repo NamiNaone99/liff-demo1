@@ -520,7 +520,7 @@ function getReportsSheet() {
     sheet = ss.insertSheet(REPORTS_SHEET_NAME);
     sheet.appendRow([
       'Submission Time',
-      'Reporter Name',
+      'Line Name',
       'Timestamp',
       'Size S Eggs',
       'Size M Eggs',

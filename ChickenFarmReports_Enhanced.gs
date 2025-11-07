@@ -836,7 +836,7 @@ function saveToSheet(data) {
     // Prepare row data for AllReports sheet
     const allReportsRowData = [
       new Date().toISOString(), // Submission Time
-      data.name, // Reporter Name
+      data.name, // Line Name
       data.timestamp, // Timestamp
       data.eggVolumes.sizeS || 0,
       data.eggVolumes.sizeM || 0,
@@ -947,7 +947,7 @@ function getAllReportsSheet() {
     sheet = ss.insertSheet(ALL_REPORTS_SHEET_NAME);
     sheet.appendRow([
       'Submission Time',
-      'Reporter Name',
+      'Line Name',
       'Timestamp',
       'Size S Eggs',
       'Size M Eggs',
