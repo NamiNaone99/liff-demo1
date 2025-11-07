@@ -214,21 +214,22 @@ function ensureUserExists(lineUserId, displayName, farmName) {
 }
 
 /**
- * Create individual user sheet for reports
+ * Create individual farm sheet for reports
  */
-function createUserSheet(lineUserId, farmName) {
+function createFarmSheet(farmName) {
   try {
     const ss = SpreadsheetApp.openById(SHEET_ID);
-    const sheetName = `User_${lineUserId.substring(0, 8)}`;
+    const sheetName = farmName; // ใช้ชื่อฟาร์มเป็นชื่อ Sheet
     
-    let userSheet = ss.getSheetByName(sheetName);
-    if (!userSheet) {
-      userSheet = ss.insertSheet(sheetName);
+    let farmSheet = ss.getSheetByName(sheetName);
+    if (!farmSheet) {
+      farmSheet = ss.insertSheet(sheetName);
       
       // Set up headers
-      userSheet.appendRow([
+      farmSheet.appendRow([
         'Report Date',
-        'Farm Name',
+        'User Display Name',
+        'User ID',
         'Size S Eggs',
         'Size M Eggs', 
         'Size L Eggs',
@@ -243,24 +244,24 @@ function createUserSheet(lineUserId, farmName) {
       ]);
       
       // Format headers
-      const headerRange = userSheet.getRange(1, 1, 1, 13);
+      const headerRange = farmSheet.getRange(1, 1, 1, 14);
       headerRange.setBackground('#4285f4');
       headerRange.setFontColor('#ffffff');
       headerRange.setFontWeight('bold');
-      
-      // Add user info at the top
-      userSheet.insertRow(1);
-      userSheet.getRange(1, 1).setValue(`Farm: ${farmName} | User ID: ${lineUserId}`);
-      userSheet.getRange(1, 1, 1, 14).merge();
-      userSheet.getRange(1, 1).setBackground('#e8f0fe');
-      userSheet.getRange(1, 1).setFontWeight('bold');
     }
     
-    return userSheet;
+    return farmSheet;
   } catch (error) {
-    console.error('Error creating user sheet:', error);
+    console.error('Error creating farm sheet:', error);
     return null;
   }
+}
+
+/**
+ * Create individual user sheet for reports (kept for backward compatibility)
+ */
+function createUserSheet(lineUserId, farmName) {
+  return createFarmSheet(farmName);
 }
 
 /**
@@ -556,39 +557,55 @@ function handleGetHistory(e) {
       return createResponse(false, 'Missing lineUserId');
     }
     
-    // Try to get from individual user sheet first
-    const ss = SpreadsheetApp.openById(SHEET_ID);
-    const userSheetName = `User_${lineUserId.substring(0, 8)}`;
-    let userSheet = ss.getSheetByName(userSheetName);
+    // Get user's farm name first
+    const userRow = findUserRow(lineUserId);
+    let farmName = '';
     
+    if (userRow > 0) {
+      const usersSheet = getUsersSheet();
+      farmName = usersSheet.getRange(userRow, 3).getValue();
+    }
+    
+    // Try to get from farm sheet first
+    const ss = SpreadsheetApp.openById(SHEET_ID);
     let reports = [];
     
-    if (userSheet) {
-      // Get reports from individual user sheet
-      const dataRange = userSheet.getDataRange();
-      const values = dataRange.getValues();
+    if (farmName) {
+      let farmSheet = ss.getSheetByName(farmName);
       
-      // Skip first row (headers)
-      for (let i = 1; i < values.length; i++) {
-        const report = {
-          name: values[i][1], // Farm Name
-          timestamp: values[i][0], // Report Date
-          eggVolumes: {
-            sizeS: values[i][2] || 0,
-            sizeM: values[i][3] || 0,
-            sizeL: values[i][4] || 0,
-            damaged: values[i][5] || 0,
-          },
-          feedVolumeKg: values[i][7] || 0,
-          deadChickenVolume: values[i][8] || 0,
-          currentChickenCount: values[i][11] || 0,
-          sickChickenCount: values[i][9] || 0,
-          sickChickenCauses: values[i][10] ? values[i][10].split(', ') : [],
-        };
-        reports.push(report);
+      if (farmSheet) {
+        // Get reports from farm sheet
+        const dataRange = farmSheet.getDataRange();
+        const values = dataRange.getValues();
+        
+        // Skip first row (headers)
+        for (let i = 1; i < values.length; i++) {
+          // Filter only this user's reports
+          if (values[i][2] === lineUserId) { // User ID column
+            const report = {
+              name: values[i][1], // User Display Name
+              timestamp: values[i][0], // Report Date
+              farmName: farmName,
+              eggVolumes: {
+                sizeS: values[i][3] || 0,
+                sizeM: values[i][4] || 0,
+                sizeL: values[i][5] || 0,
+                damaged: values[i][6] || 0,
+              },
+              feedVolumeKg: values[i][8] || 0,
+              deadChickenVolume: values[i][9] || 0,
+              currentChickenCount: values[i][12] || 0,
+              sickChickenCount: values[i][10] || 0,
+              sickChickenCauses: values[i][11] ? values[i][11].split(', ') : [],
+            };
+            reports.push(report);
+          }
+        }
       }
-    } else {
-      // Fallback to AllReports sheet
+    }
+    
+    // Fallback to AllReports sheet if no farm sheet found
+    if (reports.length === 0) {
       const allReportsSheet = getAllReportsSheet();
       const dataRange = allReportsSheet.getDataRange();
       const values = dataRange.getValues();
@@ -602,6 +619,7 @@ function handleGetHistory(e) {
             const report = {
               name: values[i][1],
               timestamp: values[i][2],
+              farmName: values[i][12] || '',
               eggVolumes: {
                 sizeS: values[i][3] || 0,
                 sizeM: values[i][4] || 0,
@@ -623,13 +641,43 @@ function handleGetHistory(e) {
     // Sort by timestamp descending (newest first)
     reports.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
     
+    // Calculate today's egg totals (sum all users in the same farm)
+    let todayEggs = { sizeS: 0, sizeM: 0, sizeL: 0, damaged: 0, total: 0 };
+    const today = new Date();
+    const todayString = Utilities.formatDate(today, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    
+    if (farmName) {
+      let farmSheet = ss.getSheetByName(farmName);
+      if (farmSheet) {
+        const dataRange = farmSheet.getDataRange();
+        const values = dataRange.getValues();
+        
+        // Sum all reports from today (all users in this farm)
+        for (let i = 1; i < values.length; i++) {
+          const reportDate = new Date(values[i][0]);
+          const reportDateString = Utilities.formatDate(reportDate, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+          
+          if (reportDateString === todayString) {
+            todayEggs.sizeS += values[i][3] || 0;
+            todayEggs.sizeM += values[i][4] || 0;
+            todayEggs.sizeL += values[i][5] || 0;
+            todayEggs.damaged += values[i][6] || 0;
+          }
+        }
+        
+        todayEggs.total = todayEggs.sizeS + todayEggs.sizeM + todayEggs.sizeL + todayEggs.damaged;
+      }
+    }
+    
     // Calculate consecutive days
     const consecutiveDays = calculateConsecutiveDays(lineUserId);
     
     return ContentService.createTextOutput(JSON.stringify({
       success: true,
       reports: reports,
-      consecutiveDays: consecutiveDays
+      consecutiveDays: consecutiveDays,
+      todayEggs: todayEggs,
+      farmName: farmName
     })).setMimeType(ContentService.MimeType.JSON);
     
   } catch (error) {
@@ -679,24 +727,34 @@ function handleGetAllFarmers(e) {
  */
 function calculateConsecutiveDays(userId) {
   try {
-    // Try user sheet first
-    const ss = SpreadsheetApp.openById(SHEET_ID);
-    const userSheetName = `User_${userId.substring(0, 8)}`;
-    let userSheet = ss.getSheetByName(userSheetName);
+    // Get user's farm name
+    const userRow = findUserRow(userId);
+    let farmName = '';
     
+    if (userRow > 0) {
+      const usersSheet = getUsersSheet();
+      farmName = usersSheet.getRange(userRow, 3).getValue();
+    }
+    
+    const ss = SpreadsheetApp.openById(SHEET_ID);
     let userDates = [];
     
-    if (userSheet) {
-      const dataRange = userSheet.getDataRange();
-      const values = dataRange.getValues();
+    // Try farm sheet first
+    if (farmName) {
+      let farmSheet = ss.getSheetByName(farmName);
       
-      // Get dates from user sheet (skip first two rows)
-      for (let i = 2; i < values.length; i++) {
-        if (values[i][0]) { // Report Date column
-          const date = new Date(values[i][0]);
-          const dateString = Utilities.formatDate(date, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-          if (!userDates.includes(dateString)) {
-            userDates.push(dateString);
+      if (farmSheet) {
+        const dataRange = farmSheet.getDataRange();
+        const values = dataRange.getValues();
+        
+        // Get dates from farm sheet (skip first row - headers, filter by userId)
+        for (let i = 1; i < values.length; i++) {
+          if (values[i][2] === userId && values[i][0]) { // User ID and Report Date columns
+            const date = new Date(values[i][0]);
+            const dateString = Utilities.formatDate(date, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+            if (!userDates.includes(dateString)) {
+              userDates.push(dateString);
+            }
           }
         }
       }
@@ -855,21 +913,22 @@ function saveToSheet(data) {
     
     allReportsSheet.appendRow(allReportsRowData);
     
-    // Save to individual user sheet if userId is provided
-    if (data.userId) {
+    // Save to individual farm sheet if farmName is provided
+    if (data.farmName || data.name) {
       const ss = SpreadsheetApp.openById(SHEET_ID);
-      const userSheetName = `User_${data.userId.substring(0, 8)}`;
-      let userSheet = ss.getSheetByName(userSheetName);
+      const farmName = data.farmName || data.name;
+      let farmSheet = ss.getSheetByName(farmName);
       
-      if (!userSheet) {
-        userSheet = createUserSheet(data.userId, data.farmName || data.name);
+      if (!farmSheet) {
+        farmSheet = createFarmSheet(farmName);
       }
       
-      if (userSheet) {
-        // Prepare row data for user sheet
-        const userRowData = [
+      if (farmSheet) {
+        // Prepare row data for farm sheet
+        const farmRowData = [
           data.timestamp, // Report Date
-          data.farmName || data.name, // Farm Name
+          data.name, // User Display Name
+          data.userId || '', // User ID
           data.eggVolumes.sizeS || 0,
           data.eggVolumes.sizeM || 0,
           data.eggVolumes.sizeL || 0,
@@ -883,7 +942,7 @@ function saveToSheet(data) {
           '' // Notes
         ];
         
-        userSheet.appendRow(userRowData);
+        farmSheet.appendRow(farmRowData);
       }
     }
     

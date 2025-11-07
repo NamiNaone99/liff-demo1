@@ -39,6 +39,7 @@ export interface Translations {
   farmName: string;
   enterYourName: string;
   enterFarmName: string;
+  loadingFarmName: string;
   editFarmName: string;
   saveFarmName: string;
   cancelEdit: string;
@@ -111,6 +112,15 @@ export interface Translations {
   refreshing: string;
   dataRefreshed: string;
   cachedData: string;
+  
+  // Calendar view
+  calendarView: string;
+  past30Days: string;
+  past7Days: string;
+  reportsThisMonth: string;
+  todayReport: string;
+  dayWithReport: string;
+  dayWithoutReport: string;
   pleaseLoginToViewProfile: string;
 
   // LIFF Info
@@ -174,6 +184,13 @@ export const translations: Record<Language, Translations> = {
     refreshing: 'Refreshing...',
     dataRefreshed: 'Data refreshed',
     cachedData: 'Cached data',
+    calendarView: 'Calendar View',
+    past30Days: 'Past 30 Days',
+    past7Days: 'Past 7 Days',
+    reportsThisMonth: 'Reports This Month',
+    todayReport: 'Today\'s Report',
+    dayWithReport: 'Day with report',
+    dayWithoutReport: 'Day without report',
     statusMessage: 'Status Message',
     pictureUrl: 'Picture URL',
 
@@ -194,6 +211,7 @@ export const translations: Record<Language, Translations> = {
     farmName: 'Farm Name',
     enterYourName: 'Enter your name',
     enterFarmName: 'Enter farm name',
+    loadingFarmName: 'Loading farm name...',
     editFarmName: 'Edit Farm Name',
     saveFarmName: 'Save',
     cancelEdit: 'Cancel',
@@ -317,6 +335,13 @@ export const translations: Record<Language, Translations> = {
     refreshing: 'กำลังรีเฟรช...',
     dataRefreshed: 'รีเฟรชข้อมูลแล้ว',
     cachedData: 'ข้อมูลจากแคช',
+    calendarView: 'ปฏิทิน',
+    past30Days: '30 วันที่ผ่านมา',
+    past7Days: '7 วันที่ผ่านมา',
+    reportsThisMonth: 'รายงานในเดือนนี้',
+    todayReport: 'รายงานวันนี้',
+    dayWithReport: 'วันที่มีรายงาน',
+    dayWithoutReport: 'วันที่ไม่มีรายงาน',
     statusMessage: 'ข้อความสถานะ',
     pictureUrl: 'URL รูปภาพ',
 
@@ -337,6 +362,7 @@ export const translations: Record<Language, Translations> = {
     farmName: 'ชื่อฟาร์ม',
     enterYourName: 'กรอกชื่อของคุณ',
     enterFarmName: 'กรอกชื่อฟาร์ม',
+    loadingFarmName: 'กำลังโหลดชื่อฟาร์ม...',
     editFarmName: 'แก้ไขชื่อฟาร์ม',
     saveFarmName: 'บันทึก',
     cancelEdit: 'ยกเลิก',
@@ -413,7 +439,7 @@ export const translations: Record<Language, Translations> = {
     sick: 'ไก่ป่วย',
     sickCauses: 'สาเหตุไก่ป่วย',
     total: 'ไก่ทั้งหมด',
-    size: 'ไข่เสีย',
+    size: 'ไซส์',
     farmer: 'เกษตรกร',
 
     // Admin page

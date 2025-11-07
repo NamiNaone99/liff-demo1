@@ -205,7 +205,7 @@ class ReportService {
       try {
         const result = JSON.parse(responseText);
         return result;
-      } catch (parseError) {
+      } catch {
         throw new Error(`Server returned invalid JSON. Response starts with: ${responseText.substring(0, 100)}`);
       }
     } catch (error) {
@@ -251,7 +251,7 @@ class ReportService {
       try {
         const result = JSON.parse(responseText);
         return result;
-      } catch (parseError) {
+      } catch {
         throw new Error(`Server returned invalid JSON. Response starts with: ${responseText.substring(0, 100)}`);
       }
     } catch (error) {
@@ -263,7 +263,14 @@ class ReportService {
     }
   }
 
-  async getReportHistory(lineUserId: string): Promise<{ success: boolean; reports?: unknown[]; consecutiveDays?: number; message?: string }> {
+  async getReportHistory(lineUserId: string): Promise<{ 
+    success: boolean; 
+    reports?: unknown[]; 
+    consecutiveDays?: number; 
+    todayEggs?: { sizeS: number; sizeM: number; sizeL: number; damaged: number; total: number };
+    farmName?: string;
+    message?: string;
+  }> {
     if (!this.baseUrl) {
       throw new Error('Apps Script URL not configured');
     }
@@ -359,7 +366,7 @@ class ReportService {
       try {
         const result = JSON.parse(responseText);
         return result;
-      } catch (parseError) {
+      } catch {
         throw new Error(`Server returned invalid JSON. Response starts with: ${responseText.substring(0, 100)}`);
       }
     } catch (error) {
@@ -405,7 +412,7 @@ class ReportService {
       try {
         const result = JSON.parse(responseText);
         return result;
-      } catch (parseError) {
+      } catch {
         throw new Error(`Server returned invalid JSON. Response starts with: ${responseText.substring(0, 100)}`);
       }
     } catch (error) {
@@ -451,7 +458,7 @@ class ReportService {
       try {
         const result = JSON.parse(responseText);
         return result;
-      } catch (parseError) {
+      } catch {
         throw new Error(`Server returned invalid JSON. Response starts with: ${responseText.substring(0, 100)}`);
       }
     } catch (error) {

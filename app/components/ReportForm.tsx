@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import type { ChickenReport, EggVolume } from '../types/report';
 import { useTranslation, type Language } from '../i18n/translations';
+import { reportService } from '../services/reportService';
 
 interface ReportFormProps {
   onSubmit: (report: ChickenReport) => Promise<void>;
@@ -11,12 +12,37 @@ interface ReportFormProps {
   userName?: string;
   farmName?: string;
   language: Language;
-  onReset?: () => void;
+  recentReports?: ChickenReport[];
+  userId?: string;
 }
 
-export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, isSuccess = false, userName = '', farmName = '', language, onReset }) => {
+export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, isSuccess = false, userName = '', farmName = '', language, recentReports = [], userId }) => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const t = useTranslation(language) as any; // Type assertion with safe fallbacks to handle runtime issues
+
+  // Calendar helper functions for 7-day view
+  const generateLast7Days = () => {
+    const days = [];
+    const today = new Date();
+    
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(today);
+      date.setDate(today.getDate() - i);
+      days.push(date);
+    }
+    
+    return days;
+  };
+
+  const hasReportOnDate = (date: Date) => {
+    // Use local timezone date string to avoid UTC conversion issues
+    const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return recentReports.some(report => {
+      const reportDate = new Date(report.timestamp);
+      const reportDateStr = `${reportDate.getFullYear()}-${String(reportDate.getMonth() + 1).padStart(2, '0')}-${String(reportDate.getDate()).padStart(2, '0')}`;
+      return reportDateStr === dateStr;
+    });
+  };
   
   // Get saved farm name from localStorage or use provided farmName
   const getSavedFarmName = () => {
@@ -53,6 +79,8 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
   // Farm name editing state
   const [isEditingFarmName, setIsEditingFarmName] = useState(isFirstTime());
   const [tempFarmName, setTempFarmName] = useState('');
+  const [fetchedFarmName, setFetchedFarmName] = useState('');
+  const [isFetchingFarmName, setIsFetchingFarmName] = useState(false);
 
   // Save farm name to localStorage when it changes
   useEffect(() => {
@@ -60,6 +88,29 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
       localStorage.setItem('farmName', formData.name);
     }
   }, [formData.name]);
+
+  // Fetch farm name from Google Sheets when component mounts
+  useEffect(() => {
+    const fetchFarmNameFromSheet = async () => {
+      if (!userId || formData.name || fetchedFarmName) return; // Don't fetch if we already have a name
+      
+      setIsFetchingFarmName(true);
+      try {
+        const result = await reportService.getFarmName(userId);
+        if (result.success && result.farmName) {
+          const farmNameString = result.farmName.toString();
+          setFetchedFarmName(farmNameString);
+          setFormData(prev => ({ ...prev, name: farmNameString }));
+        }
+      } catch (error) {
+        console.error('Failed to fetch farm name from Google Sheets:', error);
+      } finally {
+        setIsFetchingFarmName(false);
+      }
+    };
+
+    fetchFarmNameFromSheet();
+  }, [userId, formData.name, fetchedFarmName]);
 
   // Handle edit farm name
   const handleEditFarmName = () => {
@@ -122,6 +173,64 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {/* 7-Day Calendar View */}
+      <div className="bg-white rounded-lg shadow-md p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+            <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            {t.past7Days}
+          </h3>
+        </div>
+        
+        <div className="grid grid-cols-7 gap-2">
+          {generateLast7Days().map((date, index) => {
+            const hasReport = hasReportOnDate(date);
+            const isToday = date.toDateString() === new Date().toDateString();
+            const dayNames = language === 'th' 
+              ? ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส']
+              : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            
+            return (
+              <div
+                key={index}
+                className={`
+                  text-center p-3 rounded-lg border transition-all
+                  ${isToday 
+                    ? 'border-blue-500 bg-blue-50 text-blue-700' 
+                    : hasReport 
+                    ? 'border-green-500 bg-green-50 text-green-700' 
+                    : 'border-gray-200 bg-gray-50 text-gray-400'
+                  }
+                `}
+              >
+                <div className="text-xs font-medium mb-1">
+                  {dayNames[date.getDay()]}
+                </div>
+                <div className="text-lg font-bold">
+                  {date.getDate()}
+                </div>
+                {hasReport && (
+                  <div className="w-2 h-2 bg-green-500 rounded-full mx-auto mt-1"></div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        
+        <div className="flex items-center justify-center space-x-4 text-xs text-gray-600 mt-4">
+          <div className="flex items-center space-x-1">
+            <div className="w-3 h-3 bg-green-50 border border-green-500 rounded"></div>
+            <span>{t.dayWithReport}</span>
+          </div>
+          <div className="flex items-center space-x-1">
+            <div className="w-3 h-3 bg-blue-50 border border-blue-500 rounded"></div>
+            <span>{t.todayReport}</span>
+          </div>
+        </div>
+      </div>
+
       {/* Farm Name Card */}
       <div className="bg-white rounded-lg shadow-md p-6">
         <div className="flex items-center justify-between mb-4">
@@ -167,13 +276,21 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
           ) : (
             // Display mode
             <div className="flex items-center space-x-3">
-              <div className="flex-1 p-4 text-lg border border-gray-300 rounded-lg bg-gray-50 text-gray-900">
-                {formData.name || (t.enterFarmName || 'กรอกชื่อฟาร์ม')}
+              <div className="flex-1 p-4 text-lg border border-gray-300 rounded-lg bg-gray-50 text-gray-900 relative">
+                {isFetchingFarmName ? (
+                  <div className="flex items-center space-x-2 text-gray-500">
+                    <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                    <span>{t.loadingFarmName || 'กำลังโหลดชื่อฟาร์ม...'}</span>
+                  </div>
+                ) : (
+                  formData.name || (t.enterFarmName || 'กรอกชื่อฟาร์ม')
+                )}
               </div>
               <button
                 type="button"
                 onClick={handleEditFarmName}
-                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm whitespace-nowrap"
+                disabled={isFetchingFarmName}
+                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-colors text-sm whitespace-nowrap"
               >
                 {t.editFarmName || 'แก้ไขชื่อฟาร์ม'}
               </button>

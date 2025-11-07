@@ -7,9 +7,14 @@ import { reportService } from '../services/reportService';
 import { useTranslation } from '../i18n/translations';
 import type { ChickenReport } from '../types/report';
 
+// Extended type to handle both timestamp and reportDate fields from backend
+interface ReportWithDate extends ChickenReport {
+  reportDate?: string;
+}
+
 export default function HistoryPage() {
   const liffId = process.env.NEXT_PUBLIC_LIFF_ID || '2006542421-voR2aynL';
-  const { isReady, isLoggedIn, profile, login } = useLiff(liffId);
+  const { isReady, isLoggedIn, profile, login, data } = useLiff(liffId);
   
   const [reports, setReports] = useState<ChickenReport[]>([]);
   const [loading, setLoading] = useState(true);
@@ -19,6 +24,8 @@ export default function HistoryPage() {
   const [error, setError] = useState<string>('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hasCachedData, setHasCachedData] = useState(false);
+  const [showCalendarView, setShowCalendarView] = useState(false);
+  const [todayEggs, setTodayEggs] = useState({ sizeS: 0, sizeM: 0, sizeL: 0, damaged: 0, total: 0 });
 
   const t = useTranslation(language);
 
@@ -29,6 +36,48 @@ export default function HistoryPage() {
   // Handler functions for button clicks
   const handleRefresh = () => loadHistory(true);
   const handleRetry = () => loadHistory(false);
+
+  // Calendar helper functions
+  const generateCalendarDays = (daysCount: number) => {
+    const days = [];
+    const today = new Date();
+    
+    for (let i = daysCount - 1; i >= 0; i--) {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      days.push(date);
+    }
+    
+    // Debug logging
+    console.log('Today is:', today.toDateString(), '- Calendar covers:', days[0].toDateString(), 'to', days[days.length - 1].toDateString());
+    
+    return days;
+  };
+
+  const hasReportOnDate = (date: Date) => {
+    // Use local timezone date string to avoid UTC conversion issues
+    const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return reports.some(report => {
+      // Check both timestamp and reportDate fields (backend might use either)
+      const reportWithDate = report as ReportWithDate;
+      const reportTimestamp = reportWithDate.reportDate || reportWithDate.timestamp;
+      const reportDate = new Date(reportTimestamp);
+      const reportDateStr = `${reportDate.getFullYear()}-${String(reportDate.getMonth() + 1).padStart(2, '0')}-${String(reportDate.getDate()).padStart(2, '0')}`;
+      return reportDateStr === dateStr;
+    });
+  };
+
+  const getReportCountForDate = (date: Date) => {
+    // Use local timezone date string to avoid UTC conversion issues
+    const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return reports.filter(report => {
+      // Check both timestamp and reportDate fields (backend might use either)
+      const reportWithDate = report as ReportWithDate;
+      const reportTimestamp = reportWithDate.reportDate || reportWithDate.timestamp;
+      const reportDate = new Date(reportTimestamp);
+      const reportDateStr = `${reportDate.getFullYear()}-${String(reportDate.getMonth() + 1).padStart(2, '0')}-${String(reportDate.getDate()).padStart(2, '0')}`;
+      return reportDateStr === dateStr;
+    }).length;
+  };
 
   // Local storage keys
   const getStorageKey = (userId: string) => `history_${userId}`;
@@ -57,7 +106,7 @@ export default function HistoryPage() {
       console.error('Error checking version:', error);
       return false;
     }
-  }, []);
+  }, [APP_VERSION]);
 
   // Load data from localStorage
   const loadFromCache = useCallback((userId: string) => {
@@ -76,6 +125,7 @@ export default function HistoryPage() {
         const parsed = JSON.parse(cachedData);
         setReports(parsed.reports || []);
         setConsecutiveDays(parsed.consecutiveDays || 0);
+        setTodayEggs(parsed.todayEggs || { sizeS: 0, sizeM: 0, sizeL: 0, damaged: 0, total: 0 });
         setHasCachedData(true);
         setLoading(false); // Don't show main loading if we have cached data
         console.log('Loaded from cache:', parsed.reports?.length, 'reports');
@@ -94,11 +144,12 @@ export default function HistoryPage() {
   }, [checkVersionAndClearCache]);
 
   // Save data to localStorage
-  const saveToCache = useCallback((userId: string, reports: ChickenReport[], consecutiveDays: number, farmName: string) => {
+  const saveToCache = useCallback((userId: string, reports: ChickenReport[], consecutiveDays: number, farmName: string, todayEggs: { sizeS: number; sizeM: number; sizeL: number; damaged: number; total: number }) => {
     try {
       const dataToStore = {
         reports,
         consecutiveDays,
+        todayEggs,
         timestamp: new Date().toISOString()
       };
       localStorage.setItem(getStorageKey(userId), JSON.stringify(dataToStore));
@@ -118,17 +169,18 @@ export default function HistoryPage() {
     }
     
     // Load from cache immediately if available and not forcing refresh
+    let hadCachedData = false;
     if (!showRefreshAnimation) {
-      const hadCachedData = loadFromCache(profile.userId);
-      if (!hadCachedData) {
-        setLoading(true); // Only show main loading if no cached data
-      }
+      hadCachedData = loadFromCache(profile.userId);
     }
     
     if (showRefreshAnimation) {
       setIsRefreshing(true);
-    } else if (!hasCachedData) {
-      setLoading(true); // Only show loading if no cached data
+    } else if (!hadCachedData) {
+      setLoading(true); // Only show main loading if no cached data
+    } else {
+      // Show subtle refresh indicator when we have cached data but are refreshing
+      setIsRefreshing(true);
     }
     
     setError('');
@@ -141,11 +193,15 @@ export default function HistoryPage() {
       if (result.success && result.reports) {
         setReports(result.reports as ChickenReport[]);
         setConsecutiveDays(result.consecutiveDays || 0);
+        setTodayEggs(result.todayEggs || { sizeS: 0, sizeM: 0, sizeL: 0, damaged: 0, total: 0 });
+        if (result.farmName) {
+          setFarmName(result.farmName);
+        }
         setError('');
         console.log('Loaded', result.reports.length, 'reports');
         
         // Save to cache
-        saveToCache(profile.userId, result.reports as ChickenReport[], result.consecutiveDays || 0, farmName);
+        saveToCache(profile.userId, result.reports as ChickenReport[], result.consecutiveDays || 0, result.farmName || farmName, result.todayEggs || { sizeS: 0, sizeM: 0, sizeL: 0, damaged: 0, total: 0 });
         setHasCachedData(true);
       } else {
         console.error('Failed to load history:', result.message);
@@ -185,7 +241,8 @@ export default function HistoryPage() {
 
   useEffect(() => {
     if (isReady && isLoggedIn && profile?.userId) {
-      loadHistory();
+      // Load cached data first, then reload fresh data in background
+      loadHistory(false); // Don't show refresh animation, load from cache first
       loadFarmName();
     }
   }, [isReady, isLoggedIn, profile?.userId, loadHistory, loadFarmName]);
@@ -224,12 +281,15 @@ export default function HistoryPage() {
             <p className="text-gray-600 mb-4">
               {t.needLoginToViewHistory}
             </p>
-            <button
-              onClick={login}
-              className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors"
-            >
-              {t.login}
-            </button>
+            {/* Login Button - Hide when in LINE client */}
+            {!data?.isInClient && (
+              <button
+                onClick={login}
+                className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors"
+              >
+                {t.login}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -371,6 +431,47 @@ export default function HistoryPage() {
           </div>
         </div>
 
+        {/* Today's Eggs Summary Card */}
+        {todayEggs.total > 0 && (
+          <div className="bg-gradient-to-r from-amber-400 to-orange-500 rounded-lg shadow-lg p-6 mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center space-x-3">
+                <div className="w-12 h-12 bg-white bg-opacity-30 rounded-lg flex items-center justify-center">
+                  <svg className="w-6 h-6 text-gray-800" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12,2C8.14,2 5,5.14 5,9c0,5.25 7,13 7,13s7-7.75 7-13c0-3.86-3.14-7-7-7z"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-2xl font-bold text-gray-900">🥚 จำนวนไข่วันนี้</h3>
+                  <p className="text-sm text-gray-800">ฟาร์ม: {farmName}</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-4xl font-bold text-gray-900">{todayEggs.total.toLocaleString()}</div>
+                <div className="text-sm text-gray-800">ฟอง</div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="bg-white bg-opacity-25 rounded-lg p-4 text-center backdrop-blur-sm border border-white border-opacity-30 shadow-md">
+                <div className="text-2xl font-bold text-gray-900">{todayEggs.sizeS.toLocaleString()}</div>
+                <div className="text-sm text-gray-800">ไซส์ S</div>
+              </div>
+              <div className="bg-white bg-opacity-25 rounded-lg p-4 text-center backdrop-blur-sm border border-white border-opacity-30 shadow-md">
+                <div className="text-2xl font-bold text-gray-900">{todayEggs.sizeM.toLocaleString()}</div>
+                <div className="text-sm text-gray-800">ไซส์ M</div>
+              </div>
+              <div className="bg-white bg-opacity-25 rounded-lg p-4 text-center backdrop-blur-sm border border-white border-opacity-30 shadow-md">
+                <div className="text-2xl font-bold text-gray-900">{todayEggs.sizeL.toLocaleString()}</div>
+                <div className="text-sm text-gray-800">ไซส์ L</div>
+              </div>
+              <div className="bg-white bg-opacity-25 rounded-lg p-4 text-center backdrop-blur-sm border border-white border-opacity-30 shadow-md">
+                <div className="text-2xl font-bold text-gray-900">{todayEggs.damaged.toLocaleString()}</div>
+                <div className="text-sm text-gray-800">ไข่เสีย</div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Reports List */}
         <div className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center justify-between mb-4">
@@ -378,12 +479,6 @@ export default function HistoryPage() {
               <h2 className="text-xl font-bold text-gray-800">
                 {t.reportHistory}
               </h2>
-              {hasCachedData && !isRefreshing && (
-                <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full flex items-center space-x-1 animate-fade-in">
-                  <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
-                  <span>{t.cachedData}</span>
-                </span>
-              )}
               {isRefreshing && (
                 <span className="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded-full flex items-center space-x-1 animate-fade-in">
                   <div className="w-2 h-2 bg-blue-500 rounded-full animate-ping"></div>
@@ -391,16 +486,27 @@ export default function HistoryPage() {
                 </span>
               )}
             </div>
-            <button
-              onClick={handleRefresh}
-              disabled={loading || isRefreshing}
-              className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-gray-400 transition-colors text-sm flex items-center gap-2"
-            >
-              {isRefreshing && (
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-              )}
-              {loading ? t.loading : isRefreshing ? t.loadingHistory : t.refresh}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowCalendarView(!showCalendarView)}
+                className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors text-sm flex items-center gap-2"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                {showCalendarView ? t.reportHistory : t.calendarView}
+              </button>
+              <button
+                onClick={handleRefresh}
+                disabled={loading || isRefreshing}
+                className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-gray-400 transition-colors text-sm flex items-center gap-2"
+              >
+                {isRefreshing && (
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                )}
+                {loading ? t.loading : isRefreshing ? t.loadingHistory : t.refresh}
+              </button>
+            </div>
           </div>
 
           {error ? (
@@ -438,14 +544,87 @@ export default function HistoryPage() {
                 {t.submitFirstReport}
               </Link>
             </div>
+          ) : showCalendarView ? (
+            // Calendar View - Past 30 Days
+            <div className="space-y-6">
+              <div className="text-center mb-4">
+                <h3 className="text-lg font-semibold text-gray-800 mb-2">{t.past30Days}</h3>
+                <p className="text-sm text-gray-600">{t.reportsThisMonth}: {reports.length}</p>
+              </div>
+              
+              <div className="grid grid-cols-7 gap-2 mb-4">
+                {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
+                  <div key={index} className="text-center text-xs font-medium text-gray-500 py-2">
+                    {day}
+                  </div>
+                ))}
+              </div>
+              
+              <div className="grid grid-cols-7 gap-2">
+                {generateCalendarDays(30).map((date, index) => {
+                  const hasReport = hasReportOnDate(date);
+                  const reportCount = getReportCountForDate(date);
+                  const isToday = date.toDateString() === new Date().toDateString();
+                  
+                  // Debug logging for today's date
+                  if (date.getDate() === 8 && date.getMonth() === 10) { // November 8th
+                    console.log('Calendar day 8:', {
+                      date: date.toDateString(),
+                      today: new Date().toDateString(),
+                      isToday,
+                      hasReport,
+                      reportCount
+                    });
+                  }
+                  
+                  return (
+                    <div
+                      key={index}
+                      className={`
+                        relative p-2 text-center text-sm rounded-lg border transition-all
+                        ${isToday 
+                          ? 'border-blue-500 bg-blue-50 text-blue-700 font-bold' 
+                          : hasReport 
+                          ? 'border-green-500 bg-green-50 text-green-700 hover:bg-green-100' 
+                          : 'border-gray-200 bg-gray-50 text-gray-400 hover:bg-gray-100'
+                        }
+                      `}
+                    >
+                      <div className="font-medium">{date.getDate()}</div>
+                      {hasReport && (
+                        <div className={`absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
+                          isToday ? 'bg-blue-500 text-white' : 'bg-green-500 text-white'
+                        }`}>
+                          {reportCount}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              
+              <div className="flex items-center justify-center space-x-6 text-xs text-gray-600 mt-4">
+                <div className="flex items-center space-x-2">
+                  <div className="w-4 h-4 bg-green-50 border border-green-500 rounded"></div>
+                  <span>{t.dayWithReport}</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <div className="w-4 h-4 bg-gray-50 border border-gray-200 rounded"></div>
+                  <span>{t.dayWithoutReport}</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <div className="w-4 h-4 bg-blue-50 border border-blue-500 rounded"></div>
+                  <span>{t.todayReport}</span>
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="space-y-4">
               {reports.map((report, index) => (
                 <div key={index} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
                   <div className="flex items-start justify-between mb-3">
                     <div>
-                      <h3 className="font-bold text-lg text-gray-800">{report.name}</h3>
-                      <p className="text-sm text-gray-500">{formatDate(report.timestamp)}</p>
+                      <p className="text-sm text-gray-500">{formatDate((report as ReportWithDate).reportDate || report.timestamp)}</p>
                     </div>
                     <div className="text-right">
                       <div className="text-2xl font-bold text-green-600">{getTotalEggs(report.eggVolumes)}</div>
@@ -486,7 +665,9 @@ export default function HistoryPage() {
                     <div className="grid grid-cols-3 md:grid-cols-6 gap-2 text-xs">
                       {Object.entries(report.eggVolumes).map(([size, count]) => (
                         <div key={size} className="text-center">
-                          <div className="text-gray-600">{t.size} {size.replace('size', '')}</div>
+                          <div className="text-gray-600">
+                            {size === 'damaged' ? 'ไข่เสีย' : `${t.size} ${size.replace('size', '')}`}
+                          </div>
                           <div className="font-bold text-gray-800">{count}</div>
                         </div>
                       ))}

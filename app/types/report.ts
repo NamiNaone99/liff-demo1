@@ -32,8 +32,18 @@ export interface FarmerProfile {
   isActive: boolean;
 }
 
+export interface TodayEggs {
+  sizeS: number;
+  sizeM: number;
+  sizeL: number;
+  damaged: number;
+  total: number;
+}
+
 export interface ReportHistory {
   reports: ChickenReport[];
   totalReports: number;
   consecutiveDays: number;
+  todayEggs?: TodayEggs; // Today's egg totals from all users in the farm
+  farmName?: string; // Farm name
 }

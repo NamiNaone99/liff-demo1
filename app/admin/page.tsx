@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { reportService } from '../services/reportService';
 import { useTranslation } from '../i18n/translations';
@@ -23,11 +23,7 @@ export default function AdminPage() {
 
   const t = useTranslation(language);
 
-  useEffect(() => {
-    loadFarmers();
-  }, []);
-
-  const loadFarmers = async () => {
+  const loadFarmers = useCallback(async () => {
     setLoading(true);
     try {
       const result = await reportService.getAllFarmers();
@@ -41,7 +37,11 @@ export default function AdminPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [t.failedToLoadFarmers]);
+
+  useEffect(() => {
+    loadFarmers();
+  }, [loadFarmers]);
 
   const handleRegisterFarmer = async (e: React.FormEvent) => {
     e.preventDefault();

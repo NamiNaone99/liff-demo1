@@ -37,8 +37,110 @@ export default function Home() {
   const [consecutiveDays, setConsecutiveDays] = useState(1);
   const [farmName, setFarmName] = useState<string>('');
   const [formKey, setFormKey] = useState(0); // Key to force form reset
+  const [recentReports, setRecentReports] = useState<ChickenReport[]>([]);
   
   const t = useTranslation(language);
+
+  // Comprehensive cache management
+  const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || '0.1.0';
+  const VERSION_KEY = 'app_version';
+  const CONSECUTIVE_DAYS_KEY = 'consecutive_days';
+  const LANGUAGE_KEY = 'user_language';
+
+  // Cache utility functions
+  const getCacheKey = (userId: string, dataType: string) => `${dataType}_${userId}`;
+  
+  const checkVersionAndClearCache = useCallback(() => {
+    try {
+      const storedVersion = localStorage.getItem(VERSION_KEY);
+      if (storedVersion !== APP_VERSION) {
+        console.log(`App version changed from ${storedVersion} to ${APP_VERSION}, clearing all cache...`);
+        const keys = Object.keys(localStorage);
+        keys.forEach(key => {
+          if (key.startsWith('history_') || 
+              key.startsWith('farmName_') || 
+              key.startsWith('recentReports_') ||
+              key.startsWith('consecutive_days') ||
+              key.startsWith('user_language')) {
+            localStorage.removeItem(key);
+          }
+        });
+        localStorage.setItem(VERSION_KEY, APP_VERSION);
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error('Error checking version:', error);
+      return false;
+    }
+  }, [APP_VERSION]);
+
+  // Load all cached data immediately
+  const loadAllCachedData = useCallback((userId: string) => {
+    try {
+      // Check version first
+      const cacheCleared = checkVersionAndClearCache();
+      if (cacheCleared) {
+        return false;
+      }
+
+      let hasAnyCache = false;
+
+      // Load farm name from cache
+      const cachedFarmName = localStorage.getItem(getCacheKey(userId, 'farmName'));
+      if (cachedFarmName) {
+        setFarmName(cachedFarmName);
+        hasAnyCache = true;
+        console.log('Loaded farm name from cache:', cachedFarmName);
+      }
+
+      // Load recent reports from cache
+      const cachedRecentReports = localStorage.getItem(getCacheKey(userId, 'recentReports'));
+      if (cachedRecentReports) {
+        const parsedReports = JSON.parse(cachedRecentReports);
+        setRecentReports(parsedReports);
+        hasAnyCache = true;
+        console.log('Loaded recent reports from cache:', parsedReports.length, 'reports');
+      }
+
+      // Load consecutive days from cache
+      const cachedConsecutiveDays = localStorage.getItem(CONSECUTIVE_DAYS_KEY);
+      if (cachedConsecutiveDays) {
+        setConsecutiveDays(parseInt(cachedConsecutiveDays, 10));
+        hasAnyCache = true;
+        console.log('Loaded consecutive days from cache:', cachedConsecutiveDays);
+      }
+
+      // Load language preference from cache
+      const cachedLanguage = localStorage.getItem(LANGUAGE_KEY) as Language;
+      if (cachedLanguage && (cachedLanguage === 'th' || cachedLanguage === 'en')) {
+        setLanguage(cachedLanguage);
+        hasAnyCache = true;
+        console.log('Loaded language from cache:', cachedLanguage);
+      }
+
+      return hasAnyCache;
+    } catch (error) {
+      console.error('Failed to load cached data:', error);
+      return false;
+    }
+  }, [checkVersionAndClearCache]);
+
+  // Save data to cache
+  const saveToCacheAsync = useCallback((userId: string, dataType: string, data: string | number | ChickenReport[]) => {
+    try {
+      if (dataType === 'language') {
+        localStorage.setItem(LANGUAGE_KEY, data as string);
+      } else if (dataType === 'consecutiveDays') {
+        localStorage.setItem(CONSECUTIVE_DAYS_KEY, data.toString());
+      } else {
+        localStorage.setItem(getCacheKey(userId, dataType), typeof data === 'string' ? data : JSON.stringify(data));
+      }
+      console.log(`Cached ${dataType}:`, data);
+    } catch (error) {
+      console.error(`Failed to cache ${dataType}:`, error);
+    }
+  }, []);
 
   const loadFarmName = useCallback(async () => {
     if (!profile?.userId) return;
@@ -47,18 +149,53 @@ export default function Home() {
       const result = await reportService.getFarmName(profile.userId);
       if (result.success && result.farmName) {
         setFarmName(result.farmName);
+        // Cache the farm name
+        saveToCacheAsync(profile.userId, 'farmName', result.farmName);
       }
     } catch (error) {
       console.error('Failed to load farm name:', error);
     }
-  }, [profile?.userId]);
+  }, [profile?.userId, saveToCacheAsync]);
 
-  // Load farm name when user logs in
+  const loadRecentReports = useCallback(async () => {
+    if (!profile?.userId) return;
+    
+    try {
+      const result = await reportService.getReportHistory(profile.userId);
+      if (result.success && result.reports) {
+        // Get last 7 days of reports
+        const last7Days = result.reports.slice(0, 7) as ChickenReport[];
+        setRecentReports(last7Days);
+        // Cache the recent reports
+        saveToCacheAsync(profile.userId, 'recentReports', last7Days);
+      }
+    } catch (error) {
+      console.error('Failed to load recent reports:', error);
+    }
+  }, [profile?.userId, saveToCacheAsync]);
+
+  // Load farm name and recent reports when user logs in
   useEffect(() => {
     if (isLoggedIn && profile?.userId) {
+      // First load from cache immediately (this sets state directly)
+      const hasCache = loadAllCachedData(profile.userId);
+      
+      // Then fetch fresh data in background
       loadFarmName();
+      loadRecentReports();
+      
+      if (hasCache) {
+        console.log('Loaded data from cache, fetching fresh data in background');
+      }
     }
-  }, [isLoggedIn, profile?.userId, loadFarmName]);
+  }, [isLoggedIn, profile?.userId, loadFarmName, loadRecentReports, loadAllCachedData]);
+
+  // Save language preference when it changes
+  useEffect(() => {
+    if (profile?.userId) {
+      saveToCacheAsync(profile.userId, 'language', language);
+    }
+  }, [language, profile?.userId, saveToCacheAsync]);
 
   const handleSendMessage = async () => {
     try {
@@ -87,10 +224,18 @@ export default function Home() {
         setSubmittingReport(false);
         setReportSubmitSuccess(true);
         
+        // Reload recent reports to update the calendar
+        loadRecentReports();
+        
         // Wait a moment to show success animation
         setTimeout(() => {
           // Set consecutive days from the response
-          setConsecutiveDays(result.consecutiveDays || 1);
+          const newConsecutiveDays = result.consecutiveDays || 1;
+          setConsecutiveDays(newConsecutiveDays);
+          // Cache the consecutive days
+          if (profile?.userId) {
+            saveToCacheAsync(profile.userId, 'consecutiveDays', newConsecutiveDays);
+          }
           setShowSuccessPopup(true);
           setReportSubmitSuccess(false);
         }, 1000);
@@ -215,11 +360,14 @@ export default function Home() {
         <div className="max-w-4xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center">
-                <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63h2.386c.349 0 .63.285.63.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.627.63H5.547v1.125h1.359c.346 0 .627.285.627.63 0 .344-.281.629-.627.629H5.547v1.125h1.756c.345 0 .627.285.627.629 0 .344-.282.629-.627.629z"/>
-                </svg>
-              </div>
+              {/* Logo - Hide when in LINE client */}
+              {!data?.isInClient && (
+                <div className="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center">
+                  <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63h2.386c.349 0 .63.285.63.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.627.63H5.547v1.125h1.359c.346 0 .627.285.627.63 0 .344-.281.629-.627.629H5.547v1.125h1.756c.345 0 .627.285.627.629 0 .344-.282.629-.627.629z"/>
+                  </svg>
+                </div>
+              )}
               <h1 className="text-2xl font-bold text-gray-800">{t.appTitle}</h1>
             </div>
             <div className="flex items-center space-x-2">
@@ -243,20 +391,25 @@ export default function Home() {
 
               {/* Dev Mode Toggle */}
 
-              {isLoggedIn ? (
-                <button
-                  onClick={logout}
-                  className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors text-sm"
-                >
-                  {t.logout}
-                </button>
-              ) : (
-                <button
-                  onClick={login}
-                  className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors text-sm"
-                >
-                  {t.login}
-                </button>
+              {/* Login/Logout Buttons - Hide when in LINE client */}
+              {!data?.isInClient && (
+                <>
+                  {isLoggedIn ? (
+                    <button
+                      onClick={logout}
+                      className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors text-sm"
+                    >
+                      {t.logout}
+                    </button>
+                  ) : (
+                    <button
+                      onClick={login}
+                      className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors text-sm"
+                    >
+                      {t.login}
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -284,15 +437,18 @@ export default function Home() {
                     ? 'คุณต้องเข้าสู่ระบบผ่าน LINE เพื่อใช้งานแบบฟอร์มรายงานฟาร์มไก่' 
                     : 'You need to login with LINE to access the chicken farm report form'}
                 </p>
-                <button
-                  onClick={login}
-                  className="bg-green-600 text-white px-8 py-4 rounded-lg hover:bg-green-700 transition-colors text-xl font-semibold inline-flex items-center space-x-2"
-                >
-                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63h2.386c.349 0 .63.285.63.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.627.63H5.547v1.125h1.359c.346 0 .627.285.627.63 0 .344-.281.629-.627.629H5.547v1.125h1.756c.345 0 .627.285.627.629 0 .344-.282.629-.627.629z"/>
-                  </svg>
-                  <span>{t.login}</span>
-                </button>
+                {/* Login Button - Hide when in LINE client */}
+                {!data?.isInClient && (
+                  <button
+                    onClick={login}
+                    className="bg-green-600 text-white px-8 py-4 rounded-lg hover:bg-green-700 transition-colors text-xl font-semibold inline-flex items-center space-x-2"
+                  >
+                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63h2.386c.349 0 .63.285.63.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.627.63H5.547v1.125h1.359c.346 0 .627.285.627.63 0 .344-.281.629-.627.629H5.547v1.125h1.756c.345 0 .627.285.627.629 0 .344-.282.629-.627.629z"/>
+                    </svg>
+                    <span>{t.login}</span>
+                  </button>
+                )}
               </div>
             ) : (
               <>
@@ -326,6 +482,8 @@ export default function Home() {
                     userName={profile?.displayName || ''}
                     farmName={farmName}
                     language={language}
+                    recentReports={recentReports}
+                    userId={profile?.userId}
                   />
                 )}
               </>
@@ -352,6 +510,8 @@ export default function Home() {
                 userName={profile?.displayName || ''}
                 farmName={farmName}
                 language={language}
+                recentReports={recentReports}
+                userId={profile?.userId}
               />
             )}
 
