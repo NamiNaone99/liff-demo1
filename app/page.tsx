@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLiff } from './hooks/useLiff';
 import { UserProfile } from './components/UserProfile';
 import { LiffInfo } from './components/LiffInfo';
@@ -33,9 +33,30 @@ export default function Home() {
   const [isDevMode, setIsDevMode] = useState(false);
   const [language, setLanguage] = useState<Language>('th');
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
-  const [luckyNumber, setLuckyNumber] = useState('00');
+  const [consecutiveDays, setConsecutiveDays] = useState(1);
+  const [farmName, setFarmName] = useState<string>('');
   
   const t = useTranslation(language);
+
+  // Load farm name when user logs in
+  useEffect(() => {
+    if (isLoggedIn && profile?.userId) {
+      loadFarmName();
+    }
+  }, [isLoggedIn, profile?.userId]);
+
+  const loadFarmName = async () => {
+    if (!profile?.userId) return;
+    
+    try {
+      const result = await reportService.getFarmName(profile.userId);
+      if (result.success && result.farmName) {
+        setFarmName(result.farmName);
+      }
+    } catch (error) {
+      console.error('Failed to load farm name:', error);
+    }
+  };
 
   const handleSendMessage = async () => {
     try {
@@ -56,12 +77,11 @@ export default function Home() {
   const handleReportSubmit = async (report: ChickenReport) => {
     try {
       setSubmittingReport(true);
-      const result = await reportService.submitReport(report);
+      const result = await reportService.submitReport(report, profile?.userId);
       
       if (result.success) {
-        // Generate random two-digit lucky number
-        const randomNumber = Math.floor(Math.random() * 100).toString().padStart(2, '0');
-        setLuckyNumber(randomNumber);
+        // Set consecutive days from the response
+        setConsecutiveDays(result.consecutiveDays || 1);
         setShowSuccessPopup(true);
         // Optionally send notification via LINE if in client
         if (data?.isInClient && isLoggedIn) {
@@ -91,7 +111,7 @@ export default function Home() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
-            <h2 className="text-xl font-bold text-gray-800 mb-2">{t.liffError}</h2>
+            <h2 className="text-2xl font-bold text-gray-800 mb-2">{t.liffError}</h2>
             <p className="text-gray-600 mb-4">{error}</p>
             <button
               onClick={() => window.location.reload()}
@@ -99,24 +119,6 @@ export default function Home() {
             >
               {t.retry}
             </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isReady || loading) {
-    return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
-        <div className="bg-white rounded-lg shadow-md p-6 max-w-md w-full">
-          <div className="text-center">
-            <div className="w-16 h-16 bg-blue-100 rounded-full mx-auto mb-4 flex items-center justify-center animate-pulse">
-              <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            </div>
-            <h2 className="text-xl font-bold text-gray-800 mb-2">{t.initializingLiff}</h2>
-            <p className="text-gray-600">{t.pleaseWait}</p>
           </div>
         </div>
       </div>
@@ -150,46 +152,41 @@ export default function Home() {
           </div>
           
           {/* Modal Content */}
-          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full animate-scale-bounce relative z-10">
+          <div className="bg-white rounded-2xl shadow-2xl p-10 max-w-lg w-full animate-scale-bounce relative z-10">
             <div className="text-center">
               {/* Success Icon with pulse animation */}
-              <div className="w-24 h-24 bg-gradient-to-br from-green-400 to-green-600 rounded-full mx-auto mb-4 flex items-center justify-center animate-pulse-scale shadow-lg">
-                <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="w-32 h-32 bg-gradient-to-br from-green-400 to-green-600 rounded-full mx-auto mb-6 flex items-center justify-center animate-pulse-scale shadow-lg">
+                <svg className="w-16 h-16 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                 </svg>
               </div>
               
               {/* Success Message */}
-              <h2 className="text-3xl font-bold text-gray-800 mb-3 animate-slide-up">
-                {language === 'th' ? '🎉 สำเร็จ! 🎉' : '🎉 Success! 🎉'}
+              <h2 className="text-6xl font-bold text-gray-800 mb-6 animate-slide-up">
+                {t.successTitle}
               </h2>
-              <p className="text-gray-600 mb-2 text-lg animate-slide-up-delay">
-                {language === 'th' 
-                  ? 'เลขนำโชคของคุณวันนี้' 
-                  : 'Your lucky number today'}
+              
+              {/* Consecutive Days Message */}
+              <p className="text-4xl font-bold text-green-600 mb-8 animate-slide-up-delay leading-relaxed">
+                {t.consecutiveDaysMessage.replace('{days}', consecutiveDays.toString())}
               </p>
               
-              {/* Lucky Number Display */}
-              <div className="text-6xl font-bold text-green-600 mb-6 animate-pulse-scale">
-                {luckyNumber}
-              </div>
-              
               {/* Action Buttons */}
-              <div className="flex flex-col space-y-3">
+              <div className="flex flex-col space-y-4">
                 <button
                   onClick={() => {
                     setShowSuccessPopup(false);
                     window.location.reload();
                   }}
-                  className="bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-3 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-300 font-medium shadow-lg hover:shadow-xl transform hover:scale-105"
+                  className="bg-gradient-to-r from-green-500 to-green-600 text-white px-8 py-4 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-300 font-bold text-lg shadow-lg hover:shadow-xl transform hover:scale-105"
                 >
-                  {language === 'th' ? 'ส่งรายงานอีกครั้ง' : 'Submit Another Report'}
+                  {t.submitAnotherReport}
                 </button>
                 <button
                   onClick={() => setShowSuccessPopup(false)}
-                  className="bg-gray-100 text-gray-700 px-6 py-3 rounded-xl hover:bg-gray-200 transition-all duration-300 font-medium transform hover:scale-105"
+                  className="bg-gray-100 text-gray-700 px-8 py-4 rounded-xl hover:bg-gray-200 transition-all duration-300 font-bold text-lg transform hover:scale-105"
                 >
-                  {language === 'th' ? 'ปิด' : 'Close'}
+                  {t.close}
                 </button>
               </div>
             </div>
@@ -207,17 +204,27 @@ export default function Home() {
                   <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63h2.386c.349 0 .63.285.63.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.627.63H5.547v1.125h1.359c.346 0 .627.285.627.63 0 .344-.281.629-.627.629H5.547v1.125h1.756c.345 0 .627.285.627.629 0 .344-.282.629-.627.629z"/>
                 </svg>
               </div>
-              <h1 className="text-xl font-bold text-gray-800">{t.appTitle}</h1>
+              <h1 className="text-2xl font-bold text-gray-800">{t.appTitle}</h1>
             </div>
             <div className="flex items-center space-x-2">
               {/* Language Toggle */}
               <button
                 onClick={() => setLanguage(language === 'en' ? 'th' : 'en')}
-                className="px-3 py-1 rounded-lg text-xs font-medium bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors"
+                className="px-3 py-1 rounded-lg text-sm font-medium bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors"
               >
                 {language === 'en' ? 'TH' : 'EN'}
               </button>
               
+              {/* History Link */}
+              {isLoggedIn && (
+                <a
+                  href="/history"
+                  className="px-3 py-2 rounded-lg text-sm font-medium bg-purple-100 text-purple-700 hover:bg-purple-200 transition-colors"
+                >
+                  📊 {language === 'th' ? 'ประวัติ' : 'History'}
+                </a>
+              )}
+
               {/* Dev Mode Toggle */}
 
               {isLoggedIn ? (
@@ -245,27 +252,65 @@ export default function Home() {
         {/* Visitor Mode - Report Only */}
         {!isDevMode && (
           <>
-            {/* Welcome Message for Visitors */}
-            <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-              <h2 className="text-xl font-bold text-gray-800 mb-2">{t.dailyFarmReport}</h2>
-              <p className="text-gray-600">
-                {t.welcomeMessage}
-              </p>
-              {isLoggedIn && profile?.displayName && (
-                <p className="text-sm text-green-600 mt-2">
-                  {t.loggedInAs} {profile.displayName}
+            {/* Login Required Message */}
+            {!isLoggedIn ? (
+              <div className="bg-white rounded-lg shadow-md p-8 mb-6 text-center">
+                <div className="w-24 h-24 bg-green-100 rounded-full mx-auto mb-6 flex items-center justify-center">
+                  <svg className="w-12 h-12 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                </div>
+                <h2 className="text-3xl font-bold text-gray-800 mb-4">
+                  {language === 'th' ? 'กรุณาเข้าสู่ระบบ' : 'Please Login'}
+                </h2>
+                <p className="text-xl text-gray-600 mb-6">
+                  {language === 'th' 
+                    ? 'คุณต้องเข้าสู่ระบบผ่าน LINE เพื่อใช้งานแบบฟอร์มรายงานฟาร์มไก่' 
+                    : 'You need to login with LINE to access the chicken farm report form'}
                 </p>
-              )}
-            </div>
+                <button
+                  onClick={login}
+                  className="bg-green-600 text-white px-8 py-4 rounded-lg hover:bg-green-700 transition-colors text-xl font-semibold inline-flex items-center space-x-2"
+                >
+                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63h2.386c.349 0 .63.285.63.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.627-.63.349 0 .631.285.631.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.627.63H5.547v1.125h1.359c.346 0 .627.285.627.63 0 .344-.281.629-.627.629H5.547v1.125h1.756c.345 0 .627.285.627.629 0 .344-.282.629-.627.629z"/>
+                  </svg>
+                  <span>{language === 'th' ? 'เข้าสู่ระบบด้วย LINE' : 'Login with LINE'}</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Welcome Message for Logged In Users */}
+                <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+                  <h2 className="text-xl font-bold text-gray-800 mb-2">{t.dailyFarmReport}</h2>
+                  <p className="text-gray-600">
+                    {t.welcomeMessage}
+                  </p>
+                  <div className="mt-3 pt-3 border-t border-gray-200">
+                    {farmName && (
+                      <p className="text-lg font-bold text-green-600 mb-1">
+                        🏡 {farmName}
+                      </p>
+                    )}
+                    {profile?.displayName && (
+                      <p className="text-sm text-gray-600">
+                        {t.loggedInAs} {profile.displayName}
+                      </p>
+                    )}
+                  </div>
+                </div>
 
-            {/* Daily Report Form - Visitor Mode */}
-            {isReady && (
-              <ReportForm 
-                onSubmit={handleReportSubmit} 
-                isSubmitting={submittingReport}
-                userName={profile?.displayName || ''}
-                language={language}
-              />
+                {/* Daily Report Form - Visitor Mode */}
+                {isReady && (
+                  <ReportForm 
+                    onSubmit={handleReportSubmit} 
+                    isSubmitting={submittingReport}
+                    userName={profile?.displayName || ''}
+                    farmName={farmName}
+                    language={language}
+                  />
+                )}
+              </>
             )}
           </>
         )}
@@ -285,6 +330,7 @@ export default function Home() {
                 onSubmit={handleReportSubmit} 
                 isSubmitting={submittingReport}
                 userName={profile?.displayName || ''}
+                farmName={farmName}
                 language={language}
               />
             )}

@@ -1,10 +1,8 @@
 export interface EggVolume {
-  size0: number; // Size 0 eggs
-  size1: number; // Size 1 eggs
-  size2: number; // Size 2 eggs
-  size3: number; // Size 3 eggs
-  size4: number; // Size 4 eggs
-  size5: number; // Size 5 eggs
+  sizeS: number; // Size S eggs (small)
+  sizeM: number; // Size M eggs (medium)
+  sizeL: number; // Size L eggs (large)
+  damaged: number; // Damaged/bad eggs
 }
 
 export interface ChickenReport {
@@ -15,11 +13,27 @@ export interface ChickenReport {
   deadChickenVolume: number; // Volume of dead chickens
   currentChickenCount: number; // How many chickens now
   sickChickenCount: number; // Volume of sick chickens
-  sickChickenCause: string; // Cause of sick chickens if known
+  sickChickenCauses: string[]; // Causes of sick chickens (multiple selection)
+  userId?: string; // LINE user ID
+  farmName?: string; // Farm name associated with the user
 }
 
 export interface ReportSubmissionResponse {
   success: boolean;
   message: string;
   rowId?: number;
+  consecutiveDays?: number; // Number of consecutive days user has submitted
+}
+
+export interface FarmerProfile {
+  lineUserId: string;
+  farmName: string;
+  registeredAt: string;
+  isActive: boolean;
+}
+
+export interface ReportHistory {
+  reports: ChickenReport[];
+  totalReports: number;
+  consecutiveDays: number;
 }

@@ -67,9 +67,14 @@ export interface Translations {
   // Messages
   loading: string;
   pleaseWait: string;
-  initializingLiff: string;
   liffError: string;
   retry: string;
+
+  // Success popup
+  successTitle: string;
+  consecutiveDaysMessage: string;
+  submitAnotherReport: string;
+  close: string;
 }
 
 export const translations: Record<Language, Translations> = {
@@ -138,9 +143,14 @@ export const translations: Record<Language, Translations> = {
     // Messages
     loading: 'Loading...',
     pleaseWait: 'Please wait...',
-    initializingLiff: 'Initializing LIFF',
     liffError: 'LIFF Error',
     retry: 'Retry',
+
+    // Success popup
+    successTitle: '🎉 Success! 🎉',
+    consecutiveDaysMessage: 'You have submitted for {days} consecutive days!',
+    submitAnotherReport: 'Submit Another Report',
+    close: 'Close',
   },
   th: {
     // Header
@@ -178,7 +188,7 @@ export const translations: Record<Language, Translations> = {
     reporterName: 'ชื่อผู้รายงาน',
     enterYourName: 'กรอกชื่อของคุณ',
     eggCollection: 'จำนวนไข่แต่ละไซส์',
-    sizeEggs: '🐣เบอร์ {size}',
+    sizeEggs: '🐣ไข่ไซส์ {size}',
     feedVolume: 'ปริมาณอาหาร',
     feedVolumeKg: 'ปริมาณอาหาร (กก.)',
     deadChickenCount: '☠️จำนวนไก่ตาย',
@@ -207,9 +217,14 @@ export const translations: Record<Language, Translations> = {
     // Messages
     loading: 'กำลังโหลด...',
     pleaseWait: 'กรุณารอสักครู่...',
-    initializingLiff: 'กำลังเริ่มต้น LIFF',
     liffError: 'ข้อผิดพลาด LIFF',
     retry: 'ลองอีกครั้ง',
+
+    // Success popup
+    successTitle: '🎉 สำเร็จ! 🎉',
+    consecutiveDaysMessage: 'คุณบันทึกติดกันได้ {days} วันแล้ว',
+    submitAnotherReport: 'ส่งรายงานอีกครั้ง',
+    close: 'ปิด',
   },
 };
 

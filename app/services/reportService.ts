@@ -7,14 +7,20 @@ class ReportService {
     this.baseUrl = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL || '';
   }
 
-  async submitReport(report: ChickenReport): Promise<ReportSubmissionResponse> {
+  async submitReport(report: ChickenReport, userId?: string): Promise<ReportSubmissionResponse> {
     if (!this.baseUrl) {
       throw new Error('Apps Script URL not configured. Please set NEXT_PUBLIC_APPS_SCRIPT_URL in environment variables.');
     }
 
+    // Add userId to report if provided
+    const reportWithUser = {
+      ...report,
+      userId: userId || report.userId,
+    };
+
     console.log('=== SUBMIT REPORT DEBUG ===');
     console.log('Target URL:', this.baseUrl);
-    console.log('Report data:', report);
+    console.log('Report data:', reportWithUser);
     console.log('User agent:', navigator.userAgent);
     console.log('Current location:', window.location.href);
 
@@ -22,25 +28,24 @@ class ReportService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 
-      // Use form data approach to avoid CORS preflight
-      const formData = new URLSearchParams();
-      formData.append('method', 'POST');
-      formData.append('data', JSON.stringify(report));
+      // Use GET request with POST method parameter to avoid CORS preflight
+      const params = new URLSearchParams();
+      params.append('method', 'POST');
+      params.append('data', JSON.stringify(reportWithUser));
+
+      const url = `${this.baseUrl}?${params.toString()}`;
 
       const requestOptions = {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: formData.toString(),
+        method: 'GET',
         signal: controller.signal,
         mode: 'cors' as RequestMode,
       };
 
+      console.log('Request URL:', url);
       console.log('Request options:', requestOptions);
       console.log('Making fetch request...');
 
-      const response = await fetch(this.baseUrl, requestOptions);
+      const response = await fetch(url, requestOptions);
 
       clearTimeout(timeoutId);
 
@@ -164,6 +169,141 @@ class ReportService {
 
   isConfigured(): boolean {
     return !!this.baseUrl;
+  }
+
+  async registerFarmer(lineUserId: string, farmName: string): Promise<{ success: boolean; message: string }> {
+    if (!this.baseUrl) {
+      throw new Error('Apps Script URL not configured');
+    }
+
+    try {
+      const formData = new URLSearchParams();
+      formData.append('method', 'REGISTER_FARMER');
+      formData.append('data', JSON.stringify({ lineUserId, farmName }));
+
+      const response = await fetch(this.baseUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: formData.toString(),
+        mode: 'cors' as RequestMode,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      return result;
+    } catch (error) {
+      console.error('Error registering farmer:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to register farmer',
+      };
+    }
+  }
+
+  async getFarmName(lineUserId: string): Promise<{ success: boolean; farmName?: string; message?: string }> {
+    if (!this.baseUrl) {
+      throw new Error('Apps Script URL not configured');
+    }
+
+    try {
+      const formData = new URLSearchParams();
+      formData.append('method', 'GET_FARM_NAME');
+      formData.append('data', JSON.stringify({ lineUserId }));
+
+      const response = await fetch(this.baseUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: formData.toString(),
+        mode: 'cors' as RequestMode,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      return result;
+    } catch (error) {
+      console.error('Error getting farm name:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to get farm name',
+      };
+    }
+  }
+
+  async getReportHistory(lineUserId: string): Promise<{ success: boolean; reports?: unknown[]; consecutiveDays?: number; message?: string }> {
+    if (!this.baseUrl) {
+      throw new Error('Apps Script URL not configured');
+    }
+
+    try {
+      const formData = new URLSearchParams();
+      formData.append('method', 'GET_HISTORY');
+      formData.append('data', JSON.stringify({ lineUserId }));
+
+      const response = await fetch(this.baseUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: formData.toString(),
+        mode: 'cors' as RequestMode,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      return result;
+    } catch (error) {
+      console.error('Error getting report history:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to get report history',
+      };
+    }
+  }
+
+  async getAllFarmers(): Promise<{ success: boolean; farmers?: unknown[]; message?: string }> {
+    if (!this.baseUrl) {
+      throw new Error('Apps Script URL not configured');
+    }
+
+    try {
+      const formData = new URLSearchParams();
+      formData.append('method', 'GET_ALL_FARMERS');
+
+      const response = await fetch(this.baseUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: formData.toString(),
+        mode: 'cors' as RequestMode,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      return result;
+    } catch (error) {
+      console.error('Error getting all farmers:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to get farmers list',
+      };
+    }
   }
 }
 

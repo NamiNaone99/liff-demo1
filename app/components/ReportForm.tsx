@@ -8,26 +8,25 @@ interface ReportFormProps {
   onSubmit: (report: ChickenReport) => Promise<void>;
   isSubmitting: boolean;
   userName?: string;
+  farmName?: string;
   language: Language;
 }
 
-export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, userName = '', language }) => {
+export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, userName = '', farmName = '', language }) => {
   const t = useTranslation(language);
   
   const [formData, setFormData] = useState({
-    name: userName,
+    name: farmName || userName,
     eggVolumes: {
-      size0: '' as string | number,
-      size1: '' as string | number,
-      size2: '' as string | number,
-      size3: '' as string | number,
-      size4: '' as string | number,
-      size5: '' as string | number,
+      sizeS: '' as string | number,
+      sizeM: '' as string | number,
+      sizeL: '' as string | number,
+      damaged: '' as string | number,
     },
     feedVolumeKg: '' as string | number,
     deadChickenVolume: '' as string | number,
     sickChickenCount: '' as string | number,
-    sickChickenCause: '',
+    sickChickenCauses: [] as string[],
     currentChickenCount: '' as string | number,
   });
 
@@ -54,18 +53,16 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
       name: formData.name.trim(),
       timestamp: new Date().toISOString(),
       eggVolumes: {
-        size0: toNumber(formData.eggVolumes.size0),
-        size1: toNumber(formData.eggVolumes.size1),
-        size2: toNumber(formData.eggVolumes.size2),
-        size3: toNumber(formData.eggVolumes.size3),
-        size4: toNumber(formData.eggVolumes.size4),
-        size5: toNumber(formData.eggVolumes.size5),
+        sizeS: toNumber(formData.eggVolumes.sizeS),
+        sizeM: toNumber(formData.eggVolumes.sizeM),
+        sizeL: toNumber(formData.eggVolumes.sizeL),
+        damaged: toNumber(formData.eggVolumes.damaged),
       },
       feedVolumeKg: toNumber(formData.feedVolumeKg),
       deadChickenVolume: toNumber(formData.deadChickenVolume),
       currentChickenCount: toNumber(formData.currentChickenCount),
       sickChickenCount: toNumber(formData.sickChickenCount),
-      sickChickenCause: formData.sickChickenCause.trim(),
+      sickChickenCauses: formData.sickChickenCauses,
     };
 
     console.log('Submitting report:', report);
@@ -73,15 +70,16 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-gray-800">{t.fromtitle}</h2>
-      </div>
-      
-      <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Reporter Name Card */}
+      <div className="bg-white rounded-lg shadow-md p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-2xl font-bold text-gray-800">{t.fromtitle}</h2>
+        </div>
+        
         {/* Reporter Name */}
         <div>
-          <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="name" className="block text-base font-medium text-gray-700 mb-2">
             {t.reporterName} <span className="text-red-500">*</span>
           </label>
           <input
@@ -89,113 +87,132 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
             id="name"
             value={formData.name}
             onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
+            className="w-full p-4 text-lg border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
             placeholder={t.enterYourName}
             required
           />
         </div>
+      </div>
 
-        {/* Egg Volumes by Size */}
-        <div>
-          <h3 className="text-lg font-semibold text-gray-700 mb-3">{t.eggCollection}</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            {(['size0', 'size1', 'size2', 'size3', 'size4', 'size5'] as const).map((size) => (
-              <div key={size}>
-                <label htmlFor={size} className="block text-sm font-medium text-gray-600 mb-1">
-                  {t.sizeEggs.replace('{size}', size.replace('size', ''))}
-                </label>
-                <input
-                  type="number"
-                  id={size}
-                  value={formData.eggVolumes[size]}
-                  onChange={(e) => handleEggVolumeChange(size, e.target.value === '' ? '' : parseInt(e.target.value))}
-                  className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
-                />
-              </div>
-            ))}
-          </div>
+      {/* Egg Information Card */}
+      <div className="bg-white rounded-lg shadow-md p-6">
+        <h3 className="text-xl font-semibold text-gray-700 mb-2">{t.eggInfoTitle}</h3>
+        <p className="text-sm text-gray-600 mb-4">{t.eggCollectionTitle}</p>
+        <div className="grid grid-cols-2 gap-4">
+          {(['sizeS', 'sizeM', 'sizeL', 'damaged'] as const).map((size) => (
+            <div key={size}>
+              <label htmlFor={size} className="block text-base font-medium text-gray-600 mb-1">
+                {size === 'damaged' ? t.damagedEggs : t.sizeEggs.replace('{size}', size.replace('size', ''))}
+              </label>
+              <input
+                type="number"
+                id={size}
+                min="0"
+                value={formData.eggVolumes[size]}
+                onChange={(e) => handleEggVolumeChange(size, e.target.value === '' ? '' : parseInt(e.target.value))}
+                className="w-full p-3 text-lg border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
+              />
+            </div>
+          ))}
         </div>
+      </div>
+
+      {/* Chicken Information Card */}
+      <div className="bg-white rounded-lg shadow-md p-6">
+        <h3 className="text-xl font-semibold text-gray-700 mb-4">{t.chickenInfoTitle}</h3>
 
         {/* Feed Volume */}
-        <div>
-          <label htmlFor="feedVolume" className="block text-sm font-medium text-gray-700 mb-2">
+        <div className="mb-4">
+          <label htmlFor="feedVolume" className="block text-base font-medium text-gray-700 mb-2">
             {t.feedVolumeKg}
           </label>
           <input
             type="number"
             id="feedVolume"
+            min="0"
+            step="0.1"
             value={formData.feedVolumeKg}
             onChange={(e) => setFormData(prev => ({ ...prev, feedVolumeKg: e.target.value === '' ? '' : parseFloat(e.target.value) }))}
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
+            className="w-full p-4 text-lg border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
           />
         </div>
 
         {/* Dead Chicken Volume */}
-        <div>
-          <label htmlFor="deadChicken" className="block text-sm font-medium text-gray-700 mb-2">
+        <div className="mb-4">
+          <label htmlFor="deadChicken" className="block text-base font-medium text-gray-700 mb-2">
             {t.deadChickenCount}
           </label>
           <input
             type="number"
             id="deadChicken"
+            min="0"
             value={formData.deadChickenVolume}
             onChange={(e) => setFormData(prev => ({ ...prev, deadChickenVolume: e.target.value === '' ? '' : parseInt(e.target.value) }))}
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
+            className="w-full p-4 text-lg border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
           />
         </div>
 
         {/* Sick Chicken Count */}
-        <div>
-          <label htmlFor="sickChicken" className="block text-sm font-medium text-gray-700 mb-2">
+        <div className="mb-4">
+          <label htmlFor="sickChicken" className="block text-base font-medium text-gray-700 mb-2">
             {t.sickChickenCount}
           </label>
           <input
             type="number"
             id="sickChicken"
+            min="0"
             value={formData.sickChickenCount}
             onChange={(e) => setFormData(prev => ({ ...prev, sickChickenCount: e.target.value === '' ? '' : parseInt(e.target.value) }))}
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
+            className="w-full p-4 text-lg border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
             placeholder=""
           />
         </div>
 
         {/* Sick Chicken Cause */}
         <div>
-          <label htmlFor="sickChickenCause" className="block text-sm font-medium text-gray-700 mb-2">
-            {t.sickChickenCause}
+          <label className="block text-lg font-semibold text-gray-700 mb-3">
+            {t.sickChickenCauses}
           </label>
-          <input
-            type="text"
-            id="sickChickenCause"
-            value={formData.sickChickenCause}
-            onChange={(e) => setFormData(prev => ({ ...prev, sickChickenCause: e.target.value }))}
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
-            placeholder=""
-          />
+          <div className="space-y-3">
+            {[
+              { key: 'respiratory', label: t.sickChickenCauseOptions.respiratory },
+              { key: 'digestive', label: t.sickChickenCauseOptions.digestive },
+              { key: 'behavioral', label: t.sickChickenCauseOptions.behavioral },
+              { key: 'neurological', label: t.sickChickenCauseOptions.neurological },
+              { key: 'unknown', label: t.sickChickenCauseOptions.unknown },
+            ].map((option) => (
+              <label key={option.key} className="flex items-start cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formData.sickChickenCauses.includes(option.key)}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      setFormData(prev => ({
+                        ...prev,
+                        sickChickenCauses: [...prev.sickChickenCauses, option.key]
+                      }));
+                    } else {
+                      setFormData(prev => ({
+                        ...prev,
+                        sickChickenCauses: prev.sickChickenCauses.filter(c => c !== option.key)
+                      }));
+                    }
+                  }}
+                  className="mt-1 h-5 w-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+                <span className="ml-3 text-base text-gray-700">{option.label}</span>
+              </label>
+            ))}
+          </div>
         </div>
+      </div>
 
-        {/* Current Chicken Count
-        <div>
-          <label htmlFor="currentChickens" className="block text-sm font-medium text-gray-700 mb-2">
-            {t.currentChickenPopulation}
-          </label>
-          <input
-            type="number"
-            id="currentChickens"
-            min="0"
-            value={formData.currentChickenCount}
-            onChange={(e) => setFormData(prev => ({ ...prev, currentChickenCount: parseInt(e.target.value) || 0 }))}
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
-            placeholder="0"
-            required
-          />
-        </div> */}
-
-        {/* Submit Button */}
+      {/* Submit Button Card */}
+      <div className="bg-white rounded-lg shadow-md p-6">
         <button
           type="submit"
           disabled={isSubmitting || !formData.name.trim()}
-          className="w-full bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium"
+          className="w-full bg-green-600 text-white py-4 px-4 rounded-lg hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium text-xl"
         >
           {isSubmitting ? (
             <div className="flex items-center justify-center">
@@ -209,7 +226,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
             t.submitReport
           )}
         </button>
-      </form>
-    </div>
+      </div>
+    </form>
   );
 };
