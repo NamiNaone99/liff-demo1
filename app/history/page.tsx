@@ -266,6 +266,22 @@ export default function HistoryPage() {
               >
                 {language === 'th' ? '🔍 ดีบัก' : '🔍 Debug'}
               </button>
+              <button
+                onClick={async () => {
+                  console.log('Testing Google Apps Script connection...');
+                  try {
+                    const result = await reportService.testConnection();
+                    console.log('Connection test result:', result);
+                    alert(`Connection Test Result:\nSuccess: ${result.success}\nMessage: ${result.message}`);
+                  } catch (error) {
+                    console.error('Connection test failed:', error);
+                    alert(`Connection test failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                  }
+                }}
+                className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 transition-colors text-sm"
+              >
+                {language === 'th' ? '🧪 ทดสอบ' : '🧪 Test'}
+              </button>
             </div>
           </div>
 
@@ -332,6 +348,15 @@ export default function HistoryPage() {
                       <span className="text-gray-600">{language === 'th' ? 'ไก่ป่วย:' : 'Sick:'}</span>
                       <span className="ml-1 font-medium text-gray-800">{report.sickChickenCount}</span>
                     </div>
+                    {/* Show sick chicken causes if any */}
+                    {report.sickChickenCauses && Array.isArray(report.sickChickenCauses) && report.sickChickenCauses.length > 0 && (
+                      <div className="col-span-full">
+                        <span className="text-gray-600">{language === 'th' ? 'สาเหตุไก่ป่วย:' : 'Sick causes:'}</span>
+                        <div className="ml-1 text-sm text-gray-700">
+                          {report.sickChickenCauses.join(', ')}
+                        </div>
+                      </div>
+                    )}
                     <div>
                       <span className="text-gray-600">{language === 'th' ? 'ไก่ทั้งหมด:' : 'Total:'}</span>
                       <span className="ml-1 font-medium text-gray-800">{report.currentChickenCount}</span>

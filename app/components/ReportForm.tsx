@@ -272,17 +272,17 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
                 
                 <input
                   type="checkbox"
-                  checked={formData.sickChickenCauses.includes(option.key)}
+                  checked={formData.sickChickenCauses.includes(option.label)}
                   onChange={(e) => {
                     if (e.target.checked) {
                       setFormData(prev => ({
                         ...prev,
-                        sickChickenCauses: [...prev.sickChickenCauses, option.key]
+                        sickChickenCauses: [...prev.sickChickenCauses, option.label]
                       }));
                     } else {
                       setFormData(prev => ({
                         ...prev,
-                        sickChickenCauses: prev.sickChickenCauses.filter(c => c !== option.key)
+                        sickChickenCauses: prev.sickChickenCauses.filter(c => c !== option.label)
                       }));
                     }
                   }}

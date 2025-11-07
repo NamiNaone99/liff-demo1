@@ -177,25 +177,37 @@ class ReportService {
     }
 
     try {
-      const formData = new URLSearchParams();
-      formData.append('method', 'REGISTER_FARMER');
-      formData.append('data', JSON.stringify({ lineUserId, farmName }));
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
-      const response = await fetch(this.baseUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: formData.toString(),
+      // Use GET request with parameters to avoid CORS issues
+      const params = new URLSearchParams();
+      params.append('method', 'REGISTER_FARMER');
+      params.append('data', JSON.stringify({ lineUserId, farmName }));
+
+      const url = `${this.baseUrl}?${params.toString()}`;
+
+      const response = await fetch(url, {
+        method: 'GET',
+        signal: controller.signal,
         mode: 'cors' as RequestMode,
       });
 
+      clearTimeout(timeoutId);
+
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const errorText = await response.text();
+        throw new Error(`HTTP error! status: ${response.status}, response: ${errorText.substring(0, 200)}`);
       }
 
-      const result = await response.json();
-      return result;
+      const responseText = await response.text();
+      
+      try {
+        const result = JSON.parse(responseText);
+        return result;
+      } catch (parseError) {
+        throw new Error(`Server returned invalid JSON. Response starts with: ${responseText.substring(0, 100)}`);
+      }
     } catch (error) {
       console.error('Error registering farmer:', error);
       return {
@@ -211,25 +223,37 @@ class ReportService {
     }
 
     try {
-      const formData = new URLSearchParams();
-      formData.append('method', 'GET_FARM_NAME');
-      formData.append('data', JSON.stringify({ lineUserId }));
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
-      const response = await fetch(this.baseUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: formData.toString(),
+      // Use GET request with parameters to avoid CORS issues
+      const params = new URLSearchParams();
+      params.append('method', 'GET_FARM_NAME');
+      params.append('data', JSON.stringify({ lineUserId }));
+
+      const url = `${this.baseUrl}?${params.toString()}`;
+
+      const response = await fetch(url, {
+        method: 'GET',
+        signal: controller.signal,
         mode: 'cors' as RequestMode,
       });
 
+      clearTimeout(timeoutId);
+
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const errorText = await response.text();
+        throw new Error(`HTTP error! status: ${response.status}, response: ${errorText.substring(0, 200)}`);
       }
 
-      const result = await response.json();
-      return result;
+      const responseText = await response.text();
+      
+      try {
+        const result = JSON.parse(responseText);
+        return result;
+      } catch (parseError) {
+        throw new Error(`Server returned invalid JSON. Response starts with: ${responseText.substring(0, 100)}`);
+      }
     } catch (error) {
       console.error('Error getting farm name:', error);
       return {
@@ -244,31 +268,60 @@ class ReportService {
       throw new Error('Apps Script URL not configured');
     }
 
-    try {
-      const formData = new URLSearchParams();
-      formData.append('method', 'GET_HISTORY');
-      formData.append('data', JSON.stringify({ lineUserId }));
+    console.log('=== GET REPORT HISTORY DEBUG ===');
+    console.log('Target URL:', this.baseUrl);
+    console.log('User ID:', lineUserId);
 
-      const response = await fetch(this.baseUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: formData.toString(),
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+
+      // Use GET request with parameters to avoid CORS issues
+      const params = new URLSearchParams();
+      params.append('method', 'GET_HISTORY');
+      params.append('data', JSON.stringify({ lineUserId }));
+
+      const url = `${this.baseUrl}?${params.toString()}`;
+
+      console.log('Request URL:', url);
+      console.log('Making fetch request...');
+
+      const response = await fetch(url, {
+        method: 'GET',
+        signal: controller.signal,
         mode: 'cors' as RequestMode,
       });
 
+      clearTimeout(timeoutId);
+
+      console.log('Response status:', response.status);
+      console.log('Response ok:', response.ok);
+      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const errorText = await response.text();
+        console.error('HTTP error response:', errorText);
+        throw new Error(`HTTP error! status: ${response.status}, response: ${errorText.substring(0, 200)}`);
       }
 
-      const result = await response.json();
-      return result;
+      const responseText = await response.text();
+      console.log('Raw response:', responseText.substring(0, 500));
+
+      try {
+        const result = JSON.parse(responseText);
+        console.log('Parsed result:', result);
+        return result;
+      } catch (parseError) {
+        console.error('JSON parse error:', parseError);
+        console.error('Response that failed to parse:', responseText);
+        throw new Error(`Server returned invalid JSON. Response starts with: ${responseText.substring(0, 100)}`);
+      }
     } catch (error) {
       console.error('Error getting report history:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to get report history';
       return {
         success: false,
-        message: error instanceof Error ? error.message : 'Failed to get report history',
+        message: `Server error: ${errorMessage}`,
       };
     }
   }
@@ -279,24 +332,36 @@ class ReportService {
     }
 
     try {
-      const formData = new URLSearchParams();
-      formData.append('method', 'GET_ALL_FARMERS');
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
-      const response = await fetch(this.baseUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: formData.toString(),
+      // Use GET request with parameters to avoid CORS issues
+      const params = new URLSearchParams();
+      params.append('method', 'GET_ALL_FARMERS');
+
+      const url = `${this.baseUrl}?${params.toString()}`;
+
+      const response = await fetch(url, {
+        method: 'GET',
+        signal: controller.signal,
         mode: 'cors' as RequestMode,
       });
 
+      clearTimeout(timeoutId);
+
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const errorText = await response.text();
+        throw new Error(`HTTP error! status: ${response.status}, response: ${errorText.substring(0, 200)}`);
       }
 
-      const result = await response.json();
-      return result;
+      const responseText = await response.text();
+      
+      try {
+        const result = JSON.parse(responseText);
+        return result;
+      } catch (parseError) {
+        throw new Error(`Server returned invalid JSON. Response starts with: ${responseText.substring(0, 100)}`);
+      }
     } catch (error) {
       console.error('Error getting all farmers:', error);
       return {
@@ -312,25 +377,37 @@ class ReportService {
     }
 
     try {
-      const formData = new URLSearchParams();
-      formData.append('method', 'UPDATE_FARM_NAME');
-      formData.append('data', JSON.stringify({ lineUserId, farmName }));
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
-      const response = await fetch(this.baseUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: formData.toString(),
+      // Use GET request with parameters to avoid CORS issues
+      const params = new URLSearchParams();
+      params.append('method', 'UPDATE_FARM_NAME');
+      params.append('data', JSON.stringify({ lineUserId, farmName }));
+
+      const url = `${this.baseUrl}?${params.toString()}`;
+
+      const response = await fetch(url, {
+        method: 'GET',
+        signal: controller.signal,
         mode: 'cors' as RequestMode,
       });
 
+      clearTimeout(timeoutId);
+
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const errorText = await response.text();
+        throw new Error(`HTTP error! status: ${response.status}, response: ${errorText.substring(0, 200)}`);
       }
 
-      const result = await response.json();
-      return result;
+      const responseText = await response.text();
+      
+      try {
+        const result = JSON.parse(responseText);
+        return result;
+      } catch (parseError) {
+        throw new Error(`Server returned invalid JSON. Response starts with: ${responseText.substring(0, 100)}`);
+      }
     } catch (error) {
       console.error('Error updating farm name:', error);
       return {
@@ -346,25 +423,37 @@ class ReportService {
     }
 
     try {
-      const formData = new URLSearchParams();
-      formData.append('method', 'GET_USER_INFO');
-      formData.append('data', JSON.stringify({ lineUserId }));
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
-      const response = await fetch(this.baseUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: formData.toString(),
+      // Use GET request with parameters to avoid CORS issues
+      const params = new URLSearchParams();
+      params.append('method', 'GET_USER_INFO');
+      params.append('data', JSON.stringify({ lineUserId }));
+
+      const url = `${this.baseUrl}?${params.toString()}`;
+
+      const response = await fetch(url, {
+        method: 'GET',
+        signal: controller.signal,
         mode: 'cors' as RequestMode,
       });
 
+      clearTimeout(timeoutId);
+
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const errorText = await response.text();
+        throw new Error(`HTTP error! status: ${response.status}, response: ${errorText.substring(0, 200)}`);
       }
 
-      const result = await response.json();
-      return result;
+      const responseText = await response.text();
+      
+      try {
+        const result = JSON.parse(responseText);
+        return result;
+      } catch (parseError) {
+        throw new Error(`Server returned invalid JSON. Response starts with: ${responseText.substring(0, 100)}`);
+      }
     } catch (error) {
       console.error('Error getting user info:', error);
       return {
