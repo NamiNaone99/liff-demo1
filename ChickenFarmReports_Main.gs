@@ -239,12 +239,11 @@ function createUserSheet(lineUserId, farmName) {
         'Sick Chickens',
         'Sick Chicken Causes',
         'Current Chicken Count',
-        'Submission Time',
         'Notes'
       ]);
       
       // Format headers
-      const headerRange = userSheet.getRange(1, 1, 1, 14);
+      const headerRange = userSheet.getRange(1, 1, 1, 13);
       headerRange.setBackground('#4285f4');
       headerRange.setFontColor('#ffffff');
       headerRange.setFontWeight('bold');
@@ -839,7 +838,6 @@ function saveToSheet(data) {
     
     // Prepare row data for AllReports sheet
     const allReportsRowData = [
-      new Date().toISOString(), // Submission Time
       data.name, // Line Name
       data.timestamp, // Timestamp
       data.eggVolumes.sizeS || 0,
@@ -882,7 +880,6 @@ function saveToSheet(data) {
           data.sickChickenCount || 0,
           Array.isArray(data.sickChickenCauses) ? data.sickChickenCauses.join(', ') : '',
           data.currentChickenCount || 0,
-          new Date().toISOString(), // Submission Time
           '' // Notes
         ];
         
@@ -909,7 +906,7 @@ function getUsersSheet() {
     sheet = ss.insertSheet(USERS_SHEET_NAME);
     sheet.appendRow([
       'LINE User ID',
-      'Display Name',
+      'LINE Account Name',
       'Farm Name',
       'Created At',
       'Last Active',
@@ -927,7 +924,7 @@ function getUsersSheet() {
     
     // Set column widths
     sheet.setColumnWidth(1, 150); // LINE User ID
-    sheet.setColumnWidth(2, 120); // Display Name
+    sheet.setColumnWidth(2, 150); // LINE Account Name
     sheet.setColumnWidth(3, 120); // Farm Name
     sheet.setColumnWidth(4, 150); // Created At
     sheet.setColumnWidth(5, 150); // Last Active
@@ -950,7 +947,6 @@ function getAllReportsSheet() {
   if (!sheet) {
     sheet = ss.insertSheet(ALL_REPORTS_SHEET_NAME);
     sheet.appendRow([
-      'Submission Time',
       'Line Name',
       'Timestamp',
       'Size S Eggs',
@@ -967,7 +963,7 @@ function getAllReportsSheet() {
     ]);
     
     // Format headers
-    const headerRange = sheet.getRange(1, 1, 1, 14);
+    const headerRange = sheet.getRange(1, 1, 1, 13);
     headerRange.setBackground('#1a73e8');
     headerRange.setFontColor('#ffffff');
     headerRange.setFontWeight('bold');

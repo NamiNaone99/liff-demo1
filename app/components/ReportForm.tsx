@@ -7,13 +7,14 @@ import { useTranslation, type Language } from '../i18n/translations';
 interface ReportFormProps {
   onSubmit: (report: ChickenReport) => Promise<void>;
   isSubmitting: boolean;
+  isSuccess?: boolean;
   userName?: string;
   farmName?: string;
   language: Language;
   onReset?: () => void;
 }
 
-export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, userName = '', farmName = '', language, onReset }) => {
+export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, isSuccess = false, userName = '', farmName = '', language, onReset }) => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const t = useTranslation(language) as any; // Type assertion with safe fallbacks to handle runtime issues
   
@@ -297,23 +298,59 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
 
       {/* Submit Button Card */}
       <div className="bg-white rounded-lg shadow-md p-6">
-        <button
-          type="submit"
-          disabled={isSubmitting || !formData.name.trim()}
-          className="w-full bg-green-600 text-white py-4 px-4 rounded-lg hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium text-xl"
-        >
-          {isSubmitting ? (
-            <div className="flex items-center justify-center">
-              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              {t.submitting}
+        <div className="relative">
+          <button
+            type="submit"
+            disabled={isSubmitting || isSuccess || !formData.name.trim()}
+            className={`w-full py-4 px-4 rounded-lg font-medium text-xl transition-all duration-300 ${
+              isSuccess
+                ? 'bg-green-500 text-white cursor-not-allowed transform scale-[1.02] shadow-lg'
+                : isSubmitting 
+                ? 'bg-blue-500 text-white cursor-not-allowed transform scale-[0.98]' 
+                : !formData.name.trim()
+                ? 'bg-gray-400 text-white cursor-not-allowed'
+                : 'bg-green-600 text-white hover:bg-green-700 hover:shadow-lg active:transform active:scale-[0.98]'
+            }`}
+          >
+            {isSuccess ? (
+              <div className="flex items-center justify-center space-x-3">
+                <div className="w-6 h-6 rounded-full bg-white flex items-center justify-center animate-bounce">
+                  <svg className="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <span className="animate-pulse">{t.success}!</span>
+              </div>
+            ) : isSubmitting ? (
+              <div className="flex items-center justify-center space-x-3">
+                <div className="relative">
+                  <div className="w-6 h-6 border-3 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <div className="absolute inset-0 w-6 h-6 border-3 border-transparent border-t-white rounded-full animate-pulse"></div>
+                </div>
+                <span className="animate-pulse">{t.submitting}</span>
+                <div className="flex space-x-1">
+                  <div className="w-1 h-1 bg-white rounded-full animate-bounce" style={{animationDelay: '0ms'}}></div>
+                  <div className="w-1 h-1 bg-white rounded-full animate-bounce" style={{animationDelay: '150ms'}}></div>
+                  <div className="w-1 h-1 bg-white rounded-full animate-bounce" style={{animationDelay: '300ms'}}></div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-center space-x-2">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+                <span>{t.submitReport}</span>
+              </div>
+            )}
+          </button>
+          
+          {/* Loading progress bar */}
+          {isSubmitting && (
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-blue-200 rounded-b-lg overflow-hidden">
+              <div className="h-full bg-white animate-pulse"></div>
             </div>
-          ) : (
-            t.submitReport
           )}
-        </button>
+        </div>
       </div>
     </form>
   );

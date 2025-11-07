@@ -29,6 +29,7 @@ export default function Home() {
   const [messageText, setMessageText] = useState('Hello from LIFF app!');
   const [sendingMessage, setSendingMessage] = useState(false);
   const [submittingReport, setSubmittingReport] = useState(false);
+  const [reportSubmitSuccess, setReportSubmitSuccess] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [isDevMode, setIsDevMode] = useState(false);
   const [language, setLanguage] = useState<Language>('th');
@@ -78,12 +79,22 @@ export default function Home() {
   const handleReportSubmit = async (report: ChickenReport) => {
     try {
       setSubmittingReport(true);
+      setReportSubmitSuccess(false);
       const result = await reportService.submitReport(report, profile?.userId);
       
       if (result.success) {
-        // Set consecutive days from the response
-        setConsecutiveDays(result.consecutiveDays || 1);
-        setShowSuccessPopup(true);
+        // Show success state briefly before popup
+        setSubmittingReport(false);
+        setReportSubmitSuccess(true);
+        
+        // Wait a moment to show success animation
+        setTimeout(() => {
+          // Set consecutive days from the response
+          setConsecutiveDays(result.consecutiveDays || 1);
+          setShowSuccessPopup(true);
+          setReportSubmitSuccess(false);
+        }, 1000);
+        
         // Optionally send notification via LINE if in client
         if (data?.isInClient && isLoggedIn) {
           try {
@@ -93,12 +104,12 @@ export default function Home() {
           }
         }
       } else {
+        setSubmittingReport(false);
         alert(`Failed to submit report: ${result.message}`);
       }
     } catch (err) {
-      alert(`Error submitting report: ${err instanceof Error ? err.message : 'Unknown error'}`);
-    } finally {
       setSubmittingReport(false);
+      alert(`Error submitting report: ${err instanceof Error ? err.message : 'Unknown error'}`);
     }
   };
 
@@ -311,6 +322,7 @@ export default function Home() {
                     key={formKey}
                     onSubmit={handleReportSubmit} 
                     isSubmitting={submittingReport}
+                    isSuccess={reportSubmitSuccess}
                     userName={profile?.displayName || ''}
                     farmName={farmName}
                     language={language}
@@ -336,6 +348,7 @@ export default function Home() {
                 key={formKey}
                 onSubmit={handleReportSubmit} 
                 isSubmitting={submittingReport}
+                isSuccess={reportSubmitSuccess}
                 userName={profile?.displayName || ''}
                 farmName={farmName}
                 language={language}

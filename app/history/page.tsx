@@ -17,16 +17,73 @@ export default function HistoryPage() {
   const [farmName, setFarmName] = useState<string>('');
   const [language] = useState<'th' | 'en'>('th');
   const [error, setError] = useState<string>('');
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const t = useTranslation(language);
 
-  const loadHistory = useCallback(async () => {
+  // Handler functions for button clicks
+  const handleRefresh = () => loadHistory(true);
+  const handleRetry = () => loadHistory(false);
+
+  // Local storage keys
+  const getStorageKey = (userId: string) => `history_${userId}`;
+  const getFarmNameKey = (userId: string) => `farmName_${userId}`;
+
+  // Load data from localStorage
+  const loadFromCache = useCallback((userId: string) => {
+    try {
+      const cachedData = localStorage.getItem(getStorageKey(userId));
+      const cachedFarmName = localStorage.getItem(getFarmNameKey(userId));
+      
+      if (cachedData) {
+        const parsed = JSON.parse(cachedData);
+        setReports(parsed.reports || []);
+        setConsecutiveDays(parsed.consecutiveDays || 0);
+        console.log('Loaded from cache:', parsed.reports?.length, 'reports');
+      }
+      
+      if (cachedFarmName) {
+        setFarmName(cachedFarmName);
+      }
+    } catch (error) {
+      console.error('Failed to load from cache:', error);
+    }
+  }, []);
+
+  // Save data to localStorage
+  const saveToCache = useCallback((userId: string, reports: ChickenReport[], consecutiveDays: number, farmName: string) => {
+    try {
+      const dataToStore = {
+        reports,
+        consecutiveDays,
+        timestamp: new Date().toISOString()
+      };
+      localStorage.setItem(getStorageKey(userId), JSON.stringify(dataToStore));
+      
+      if (farmName) {
+        localStorage.setItem(getFarmNameKey(userId), farmName);
+      }
+    } catch (error) {
+      console.error('Failed to save to cache:', error);
+    }
+  }, []);
+
+  const loadHistory = useCallback(async (showRefreshAnimation = false) => {
     if (!profile?.userId) {
       console.log('No user ID available for loading history');
       return;
     }
     
-    setLoading(true);
+    // Load from cache immediately if available
+    if (!showRefreshAnimation) {
+      loadFromCache(profile.userId);
+    }
+    
+    if (showRefreshAnimation) {
+      setIsRefreshing(true);
+    } else {
+      setLoading(true);
+    }
     setError('');
     console.log('Loading history for user:', profile.userId);
     
@@ -39,6 +96,9 @@ export default function HistoryPage() {
         setConsecutiveDays(result.consecutiveDays || 0);
         setError('');
         console.log('Loaded', result.reports.length, 'reports');
+        
+        // Save to cache
+        saveToCache(profile.userId, result.reports as ChickenReport[], result.consecutiveDays || 0, farmName);
       } else {
         console.error('Failed to load history:', result.message);
         setError(result.message || 'Failed to load history');
@@ -53,8 +113,9 @@ export default function HistoryPage() {
       setConsecutiveDays(0);
     } finally {
       setLoading(false);
+      setIsRefreshing(false);
     }
-  }, [profile?.userId]);
+  }, [profile?.userId, loadFromCache, saveToCache, farmName]);
 
   const loadFarmName = useCallback(async () => {
     if (!profile?.userId) return;
@@ -63,6 +124,7 @@ export default function HistoryPage() {
       const result = await reportService.getFarmName(profile.userId);
       if (result.success && result.farmName) {
         setFarmName(result.farmName);
+        localStorage.setItem(getFarmNameKey(profile.userId), result.farmName);
       }
     } catch (error) {
       console.error('Failed to load farm name:', error);
@@ -247,11 +309,14 @@ export default function HistoryPage() {
               {t.reportHistory}
             </h2>
             <button
-              onClick={loadHistory}
-              disabled={loading}
-              className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-gray-400 transition-colors text-sm"
+              onClick={handleRefresh}
+              disabled={loading || isRefreshing}
+              className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-gray-400 transition-colors text-sm flex items-center gap-2"
             >
-              {loading ? t.loading : t.refresh}
+              {isRefreshing && (
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              )}
+              {loading ? t.loading : isRefreshing ? t.loadingHistory : t.refresh}
             </button>
           </div>
 
@@ -264,7 +329,7 @@ export default function HistoryPage() {
               </div>
               <p className="text-red-600 mb-4">{t.error}: {error}</p>
               <button
-                onClick={loadHistory}
+                onClick={handleRetry}
                 className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
               >
                 {t.tryAgain}
