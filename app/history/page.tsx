@@ -18,8 +18,13 @@ export default function HistoryPage() {
   const [language] = useState<'th' | 'en'>('th');
   const [error, setError] = useState<string>('');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [hasCachedData, setHasCachedData] = useState(false);
 
   const t = useTranslation(language);
+
+  // App version for cache invalidation - could be build timestamp or version
+  const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || '0.1.0';
+  const VERSION_KEY = 'app_version';
 
   // Handler functions for button clicks
   const handleRefresh = () => loadHistory(true);
@@ -29,9 +34,41 @@ export default function HistoryPage() {
   const getStorageKey = (userId: string) => `history_${userId}`;
   const getFarmNameKey = (userId: string) => `farmName_${userId}`;
 
+  // Check and clear cache if version changed
+  const checkVersionAndClearCache = useCallback(() => {
+    try {
+      const storedVersion = localStorage.getItem(VERSION_KEY);
+      if (storedVersion !== APP_VERSION) {
+        console.log(`App version changed from ${storedVersion} to ${APP_VERSION}, clearing cache...`);
+        // Clear all history and farm name data
+        const keys = Object.keys(localStorage);
+        keys.forEach(key => {
+          if (key.startsWith('history_') || key.startsWith('farmName_')) {
+            localStorage.removeItem(key);
+            console.log(`Cleared cache key: ${key}`);
+          }
+        });
+        localStorage.setItem(VERSION_KEY, APP_VERSION);
+        return true; // Cache was cleared
+      }
+      console.log('App version unchanged, cache intact');
+      return false; // Cache intact
+    } catch (error) {
+      console.error('Error checking version:', error);
+      return false;
+    }
+  }, []);
+
   // Load data from localStorage
   const loadFromCache = useCallback((userId: string) => {
     try {
+      // Check version first
+      const cacheCleared = checkVersionAndClearCache();
+      if (cacheCleared) {
+        setHasCachedData(false);
+        return false;
+      }
+
       const cachedData = localStorage.getItem(getStorageKey(userId));
       const cachedFarmName = localStorage.getItem(getFarmNameKey(userId));
       
@@ -39,16 +76,22 @@ export default function HistoryPage() {
         const parsed = JSON.parse(cachedData);
         setReports(parsed.reports || []);
         setConsecutiveDays(parsed.consecutiveDays || 0);
+        setHasCachedData(true);
+        setLoading(false); // Don't show main loading if we have cached data
         console.log('Loaded from cache:', parsed.reports?.length, 'reports');
       }
       
       if (cachedFarmName) {
         setFarmName(cachedFarmName);
       }
+
+      return !!cachedData; // Return true if we had cached data
     } catch (error) {
       console.error('Failed to load from cache:', error);
+      setHasCachedData(false);
+      return false;
     }
-  }, []);
+  }, [checkVersionAndClearCache]);
 
   // Save data to localStorage
   const saveToCache = useCallback((userId: string, reports: ChickenReport[], consecutiveDays: number, farmName: string) => {
@@ -74,16 +117,20 @@ export default function HistoryPage() {
       return;
     }
     
-    // Load from cache immediately if available
+    // Load from cache immediately if available and not forcing refresh
     if (!showRefreshAnimation) {
-      loadFromCache(profile.userId);
+      const hadCachedData = loadFromCache(profile.userId);
+      if (!hadCachedData) {
+        setLoading(true); // Only show main loading if no cached data
+      }
     }
     
     if (showRefreshAnimation) {
       setIsRefreshing(true);
-    } else {
-      setLoading(true);
+    } else if (!hasCachedData) {
+      setLoading(true); // Only show loading if no cached data
     }
+    
     setError('');
     console.log('Loading history for user:', profile.userId);
     
@@ -99,23 +146,28 @@ export default function HistoryPage() {
         
         // Save to cache
         saveToCache(profile.userId, result.reports as ChickenReport[], result.consecutiveDays || 0, farmName);
+        setHasCachedData(true);
       } else {
         console.error('Failed to load history:', result.message);
         setError(result.message || 'Failed to load history');
-        setReports([]);
-        setConsecutiveDays(0);
+        if (!hasCachedData) {
+          setReports([]);
+          setConsecutiveDays(0);
+        }
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       console.error('Failed to load history:', error);
       setError(errorMessage);
-      setReports([]);
-      setConsecutiveDays(0);
+      if (!hasCachedData) {
+        setReports([]);
+        setConsecutiveDays(0);
+      }
     } finally {
       setLoading(false);
       setIsRefreshing(false);
     }
-  }, [profile?.userId, loadFromCache, saveToCache, farmName]);
+  }, [profile?.userId, loadFromCache, saveToCache, farmName, hasCachedData]);
 
   const loadFarmName = useCallback(async () => {
     if (!profile?.userId) return;
@@ -200,9 +252,26 @@ export default function HistoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-gray-100 relative">
+      {/* Top Loading Bar */}
+      {isRefreshing && (
+        <div className="fixed top-0 left-0 right-0 z-50">
+          <div className="h-1 bg-blue-200">
+            <div className="h-full bg-gradient-to-r from-blue-500 to-green-500 animate-pulse">
+              <div className="h-full bg-white opacity-30 animate-ping"></div>
+            </div>
+          </div>
+          <div className="bg-blue-50 border-b border-blue-200 px-4 py-2">
+            <div className="max-w-6xl mx-auto flex items-center justify-center space-x-2">
+              <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+              <span className="text-sm text-blue-700 font-medium animate-pulse">{t.refreshing}</span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
-      <header className="bg-white shadow-sm border-b">
+      <header className={`bg-white shadow-sm border-b transition-all duration-300 ${isRefreshing ? 'mt-12' : ''}`}>
         <div className="max-w-6xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
@@ -305,9 +374,23 @@ export default function HistoryPage() {
         {/* Reports List */}
         <div className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-gray-800">
-              {t.reportHistory}
-            </h2>
+            <div className="flex items-center space-x-3">
+              <h2 className="text-xl font-bold text-gray-800">
+                {t.reportHistory}
+              </h2>
+              {hasCachedData && !isRefreshing && (
+                <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full flex items-center space-x-1 animate-fade-in">
+                  <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
+                  <span>{t.cachedData}</span>
+                </span>
+              )}
+              {isRefreshing && (
+                <span className="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded-full flex items-center space-x-1 animate-fade-in">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full animate-ping"></div>
+                  <span>{t.refreshing}</span>
+                </span>
+              )}
+            </div>
             <button
               onClick={handleRefresh}
               disabled={loading || isRefreshing}

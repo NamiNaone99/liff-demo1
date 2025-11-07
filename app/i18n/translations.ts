@@ -109,6 +109,8 @@ export interface Translations {
   loadingHistory: string;
   noReportHistory: string;
   refreshing: string;
+  dataRefreshed: string;
+  cachedData: string;
   pleaseLoginToViewProfile: string;
 
   // LIFF Info
@@ -170,6 +172,8 @@ export const translations: Record<Language, Translations> = {
     liffSdkVersion: 'LIFF SDK Version',
     contextInformation: 'Context Information',
     refreshing: 'Refreshing...',
+    dataRefreshed: 'Data refreshed',
+    cachedData: 'Cached data',
     statusMessage: 'Status Message',
     pictureUrl: 'Picture URL',
 
@@ -310,7 +314,9 @@ export const translations: Record<Language, Translations> = {
     liffInformationNotAvailable: 'ข้อมูล LIFF ไม่พร้อมใช้งาน',
     liffSdkVersion: 'เวอร์ชัน LIFF SDK',
     contextInformation: 'ข้อมูลบริบท',
-    refreshing: 'กำลังรีเรซ...',
+    refreshing: 'กำลังรีเฟรช...',
+    dataRefreshed: 'รีเฟรชข้อมูลแล้ว',
+    cachedData: 'ข้อมูลจากแคช',
     statusMessage: 'ข้อความสถานะ',
     pictureUrl: 'URL รูปภาพ',
 
