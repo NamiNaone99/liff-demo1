@@ -92,6 +92,57 @@ export interface Translations {
   consecutiveDaysMessage: string;
   submitAnotherReport: string;
   close: string;
+
+  // History page
+  reportHistory: string;
+  welcomeBack: string;
+  consecutiveDays: string;
+  totalReports: string;
+  thisMonth: string;
+  latestReport: string;
+  backToHome: string;
+  pleaseLogin: string;
+  needLoginToViewHistory: string;
+  refresh: string;
+  error: string;
+  tryAgain: string;
+  loadingHistory: string;
+  noReportHistory: string;
+  pleaseLoginToViewProfile: string;
+
+  // LIFF Info
+  liffInformation: string;
+  liffInformationNotAvailable: string;
+  liffSdkVersion: string;
+  contextInformation: string;
+  submitFirstReport: string;
+  totalEggs: string;
+  feed: string;
+  dead: string;
+  sick: string;
+  sickCauses: string;
+  total: string;
+  size: string;
+  farmer: string;
+
+  // Admin page
+  adminPanel: string;
+  farmerManagement: string;
+  registeredFarmers: string;
+  registerNewFarmer: string;
+  lineUserId: string;
+  farmNameLabel: string;
+  registeredAt: string;
+  active: string;
+  inactive: string;
+  register: string;
+  registering: string;
+  success: string;
+  failedToLoadFarmers: string;
+  failedToRegister: string;
+
+  // Common
+  chickenFarmManagementSystem: string;
 }
 
 export const translations: Record<Language, Translations> = {
@@ -112,6 +163,11 @@ export const translations: Record<Language, Translations> = {
     userProfile: 'User Profile',
     displayName: 'Display Name',
     userId: 'User ID',
+    pleaseLoginToViewProfile: 'Please log in to view your profile',
+    liffInformation: 'LIFF Information',
+    liffInformationNotAvailable: 'LIFF information not available',
+    liffSdkVersion: 'LIFF SDK Version',
+    contextInformation: 'Context Information',
     statusMessage: 'Status Message',
     pictureUrl: 'Picture URL',
 
@@ -185,6 +241,50 @@ export const translations: Record<Language, Translations> = {
     consecutiveDaysMessage: 'You have submitted for {days} consecutive days!',
     submitAnotherReport: 'Submit Another Report',
     close: 'Close',
+
+    // History page
+    reportHistory: 'Report History',
+    welcomeBack: 'Welcome back!',
+    consecutiveDays: 'Consecutive Days',
+    totalReports: 'Total Reports',
+    thisMonth: 'This Month',
+    latestReport: 'Latest Report',
+    backToHome: 'Back to Home',
+    pleaseLogin: 'Please Login',
+    needLoginToViewHistory: 'You need to login to view your report history',
+    refresh: 'Refresh',
+    error: 'Error',
+    tryAgain: 'Try Again',
+    loadingHistory: 'Loading history...',
+    noReportHistory: 'No report history yet',
+    submitFirstReport: 'Submit Your First Report',
+    totalEggs: 'Total Eggs',
+    feed: 'Feed',
+    dead: 'Dead',
+    sick: 'Sick',
+    sickCauses: 'Sick causes',
+    total: 'Total',
+    size: 'Size',
+    farmer: 'Farmer',
+
+    // Admin page
+    adminPanel: 'Admin Panel',
+    farmerManagement: 'Farmer Management',
+    registeredFarmers: 'Registered Farmers',
+    registerNewFarmer: 'Register New Farmer',
+    lineUserId: 'LINE User ID',
+    farmNameLabel: 'Farm Name',
+    registeredAt: 'Registered At',
+    active: 'Active',
+    inactive: 'Inactive',
+    register: 'Register',
+    registering: 'Registering...',
+    success: 'Success',
+    failedToLoadFarmers: 'Failed to load farmers',
+    failedToRegister: 'Failed to register farmer',
+
+    // Common
+    chickenFarmManagementSystem: 'Chicken Farm Management System',
   },
   th: {
     // Header
@@ -203,6 +303,11 @@ export const translations: Record<Language, Translations> = {
     userProfile: 'โปรไฟล์ผู้ใช้',
     displayName: 'ชื่อที่แสดง',
     userId: 'รหัสผู้ใช้',
+    pleaseLoginToViewProfile: 'กรุณาเข้าสู่ระบบเพื่อดูโปรไฟล์ของคุณ',
+    liffInformation: 'ข้อมูล LIFF',
+    liffInformationNotAvailable: 'ข้อมูล LIFF ไม่พร้อมใช้งาน',
+    liffSdkVersion: 'เวอร์ชัน LIFF SDK',
+    contextInformation: 'ข้อมูลบริบท',
     statusMessage: 'ข้อความสถานะ',
     pictureUrl: 'URL รูปภาพ',
 
@@ -276,6 +381,50 @@ export const translations: Record<Language, Translations> = {
     consecutiveDaysMessage: 'คุณบันทึกติดกันได้ {days} วันแล้ว',
     submitAnotherReport: 'ส่งรายงานอีกครั้ง',
     close: 'ปิด',
+
+    // History page
+    reportHistory: 'ประวัติการส่งรายงาน',
+    welcomeBack: 'ยินดีต้อนรับกลับมา!',
+    consecutiveDays: 'วันติดต่อกัน',
+    totalReports: 'จำนวนรายงานทั้งหมด',
+    thisMonth: 'รายงานเดือนนี้',
+    latestReport: 'รายงานล่าสุด',
+    backToHome: 'กลับหน้าหลัก',
+    pleaseLogin: 'กรุณาเข้าสู่ระบบ',
+    needLoginToViewHistory: 'คุณต้องเข้าสู่ระบบเพื่อดูประวัติการส่งรายงาน',
+    refresh: 'รีเฟรช',
+    error: 'เกิดข้อผิดพลาด',
+    tryAgain: 'ลองอีกครั้ง',
+    loadingHistory: 'กำลังโหลดประวัติ...',
+    noReportHistory: 'ยังไม่มีประวัติการส่งรายงาน',
+    submitFirstReport: 'ส่งรายงานแรก',
+    totalEggs: 'ไข่ทั้งหมด',
+    feed: 'อาหาร',
+    dead: 'ไก่ตาย',
+    sick: 'ไก่ป่วย',
+    sickCauses: 'สาเหตุไก่ป่วย',
+    total: 'ไก่ทั้งหมด',
+    size: 'เบอร์',
+    farmer: 'เกษตรกร',
+
+    // Admin page
+    adminPanel: 'หน้าผู้ดูแลระบบ',
+    farmerManagement: 'จัดการเกษตรกร',
+    registeredFarmers: 'เกษตรกรที่ลงทะเบียน',
+    registerNewFarmer: 'ลงทะเบียนเกษตรกรใหม่',
+    lineUserId: 'รหัสผู้ใช้ LINE',
+    farmNameLabel: 'ชื่อฟาร์ม',
+    registeredAt: 'ลงทะเบียนเมื่อ',
+    active: 'ใช้งานอยู่',
+    inactive: 'ไม่ใช้งาน',
+    register: 'ลงทะเบียน',
+    registering: 'กำลังลงทะเบียน...',
+    success: 'สำเร็จ',
+    failedToLoadFarmers: 'ไม่สามารถโหลดข้อมูลเกษตรกรได้',
+    failedToRegister: 'ไม่สามารถลงทะเบียนเกษตรกรได้',
+
+    // Common
+    chickenFarmManagementSystem: 'ระบบจัดการฟาร์มไก่',
   },
 };
 

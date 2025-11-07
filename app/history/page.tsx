@@ -105,10 +105,10 @@ export default function HistoryPage() {
               </svg>
             </div>
             <h2 className="text-xl font-bold text-gray-800 mb-2">
-              {language === 'th' ? 'กรุณาเข้าสู่ระบบ' : 'Please Login'}
+              {t.pleaseLogin}
             </h2>
             <p className="text-gray-600 mb-4">
-              {language === 'th' ? 'คุณต้องเข้าสู่ระบบเพื่อดูประวัติการส่งรายงาน' : 'You need to login to view your report history'}
+              {t.needLoginToViewHistory}
             </p>
             <button
               onClick={login}
@@ -150,14 +150,14 @@ export default function HistoryPage() {
                 </svg>
               </div>
               <h1 className="text-2xl font-bold text-gray-800">
-                {language === 'th' ? '📊 ประวัติการส่งรายงาน' : '📊 Report History'}
+                📊 {t.reportHistory}
               </h1>
             </div>
             <Link
               href="/"
               className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors text-sm"
             >
-              {language === 'th' ? 'กลับหน้าหลัก' : 'Back to Home'}
+              {t.backToHome}
             </Link>
           </div>
         </div>
@@ -173,13 +173,13 @@ export default function HistoryPage() {
                 {farmName || profile?.displayName || 'Farmer'}
               </h2>
               <p className="text-green-100">
-                {language === 'th' ? 'ยินดีต้อนรับกลับมา!' : 'Welcome back!'}
+                {t.welcomeBack}
               </p>
             </div>
             <div className="text-right">
               <div className="text-4xl font-bold">{consecutiveDays}</div>
               <div className="text-green-100">
-                {language === 'th' ? 'วันติดต่อกัน' : 'Consecutive Days'}
+                {t.consecutiveDays}
               </div>
             </div>
           </div>
@@ -190,7 +190,7 @@ export default function HistoryPage() {
           <div className="bg-white rounded-lg shadow-md p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-gray-600 text-sm">{language === 'th' ? 'จำนวนรายงานทั้งหมด' : 'Total Reports'}</p>
+                <p className="text-gray-600 text-sm">{t.totalReports}</p>
                 <p className="text-3xl font-bold text-gray-800">{reports.length}</p>
               </div>
               <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -204,7 +204,7 @@ export default function HistoryPage() {
           <div className="bg-white rounded-lg shadow-md p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-gray-600 text-sm">{language === 'th' ? 'รายงานเดือนนี้' : 'This Month'}</p>
+                <p className="text-gray-600 text-sm">{t.thisMonth}</p>
                 <p className="text-3xl font-bold text-gray-800">
                   {reports.filter(r => {
                     const reportDate = new Date(r.timestamp);
@@ -224,7 +224,7 @@ export default function HistoryPage() {
           <div className="bg-white rounded-lg shadow-md p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-gray-600 text-sm">{language === 'th' ? 'รายงานล่าสุด' : 'Latest Report'}</p>
+                <p className="text-gray-600 text-sm">{t.latestReport}</p>
                 <p className="text-lg font-bold text-gray-800">
                   {reports.length > 0 
                     ? new Date(reports[0].timestamp).toLocaleDateString(language === 'th' ? 'th-TH' : 'en-US', { month: 'short', day: 'numeric' })
@@ -244,45 +244,15 @@ export default function HistoryPage() {
         <div className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold text-gray-800">
-              {language === 'th' ? 'ประวัติการส่งรายงาน' : 'Report History'}
+              {t.reportHistory}
             </h2>
-            <div className="flex space-x-2">
-              <button
-                onClick={loadHistory}
-                disabled={loading}
-                className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-gray-400 transition-colors text-sm"
-              >
-                {loading 
-                  ? (language === 'th' ? 'กำลังโหลด...' : 'Loading...') 
-                  : (language === 'th' ? '🔄 รีเฟรช' : '🔄 Refresh')}
-              </button>
-              <button
-                onClick={() => {
-                  console.log('Manual debug - User ID:', profile?.userId);
-                  console.log('Profile:', profile);
-                  console.log('Reports:', reports);
-                }}
-                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm"
-              >
-                {language === 'th' ? '🔍 ดีบัก' : '🔍 Debug'}
-              </button>
-              <button
-                onClick={async () => {
-                  console.log('Testing Google Apps Script connection...');
-                  try {
-                    const result = await reportService.testConnection();
-                    console.log('Connection test result:', result);
-                    alert(`Connection Test Result:\nSuccess: ${result.success}\nMessage: ${result.message}`);
-                  } catch (error) {
-                    console.error('Connection test failed:', error);
-                    alert(`Connection test failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
-                  }
-                }}
-                className="bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 transition-colors text-sm"
-              >
-                {language === 'th' ? '🧪 ทดสอบ' : '🧪 Test'}
-              </button>
-            </div>
+            <button
+              onClick={loadHistory}
+              disabled={loading}
+              className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-gray-400 transition-colors text-sm"
+            >
+              {loading ? t.loading : t.refresh}
+            </button>
           </div>
 
           {error ? (
@@ -292,18 +262,18 @@ export default function HistoryPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
-              <p className="text-red-600 mb-4">{language === 'th' ? 'เกิดข้อผิดพลาด:' : 'Error:'} {error}</p>
+              <p className="text-red-600 mb-4">{t.error}: {error}</p>
               <button
                 onClick={loadHistory}
                 className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
               >
-                {language === 'th' ? 'ลองอีกครั้ง' : 'Try Again'}
+                {t.tryAgain}
               </button>
             </div>
           ) : loading ? (
             <div className="text-center py-8">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-              <p className="text-gray-600 mt-4">{language === 'th' ? 'กำลังโหลดประวัติ...' : 'Loading history...'}</p>
+              <p className="text-gray-600 mt-4">{t.loadingHistory}</p>
             </div>
           ) : reports.length === 0 ? (
             <div className="text-center py-8">
@@ -312,12 +282,12 @@ export default function HistoryPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
               </div>
-              <p className="text-gray-600">{language === 'th' ? 'ยังไม่มีประวัติการส่งรายงาน' : 'No report history yet'}</p>
+              <p className="text-gray-600">{t.noReportHistory}</p>
               <Link
                 href="/"
                 className="inline-block mt-4 bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors"
               >
-                {language === 'th' ? 'ส่งรายงานแรก' : 'Submit Your First Report'}
+                {t.submitFirstReport}
               </Link>
             </div>
           ) : (
@@ -331,34 +301,34 @@ export default function HistoryPage() {
                     </div>
                     <div className="text-right">
                       <div className="text-2xl font-bold text-green-600">{getTotalEggs(report.eggVolumes)}</div>
-                      <div className="text-xs text-gray-500">{language === 'th' ? 'ไข่ทั้งหมด' : 'Total Eggs'}</div>
+                      <div className="text-xs text-gray-500">{t.totalEggs}</div>
                     </div>
                   </div>
                   
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                     <div>
-                      <span className="text-gray-600">{language === 'th' ? 'อาหาร:' : 'Feed:'}</span>
+                      <span className="text-gray-600">{t.feed}:</span>
                       <span className="ml-1 font-medium text-gray-800">{report.feedVolumeKg} kg</span>
                     </div>
                     <div>
-                      <span className="text-gray-600">{language === 'th' ? 'ไก่ตาย:' : 'Dead:'}</span>
+                      <span className="text-gray-600">{t.dead}:</span>
                       <span className="ml-1 font-medium text-gray-800">{report.deadChickenVolume}</span>
                     </div>
                     <div>
-                      <span className="text-gray-600">{language === 'th' ? 'ไก่ป่วย:' : 'Sick:'}</span>
+                      <span className="text-gray-600">{t.sick}:</span>
                       <span className="ml-1 font-medium text-gray-800">{report.sickChickenCount}</span>
                     </div>
                     {/* Show sick chicken causes if any */}
                     {report.sickChickenCauses && Array.isArray(report.sickChickenCauses) && report.sickChickenCauses.length > 0 && (
                       <div className="col-span-full">
-                        <span className="text-gray-600">{language === 'th' ? 'สาเหตุไก่ป่วย:' : 'Sick causes:'}</span>
+                        <span className="text-gray-600">{t.sickCauses}:</span>
                         <div className="ml-1 text-sm text-gray-700">
                           {report.sickChickenCauses.join(', ')}
                         </div>
                       </div>
                     )}
                     <div>
-                      <span className="text-gray-600">{language === 'th' ? 'ไก่ทั้งหมด:' : 'Total:'}</span>
+                      <span className="text-gray-600">{t.total}:</span>
                       <span className="ml-1 font-medium text-gray-800">{report.currentChickenCount}</span>
                     </div>
                   </div>
@@ -368,7 +338,7 @@ export default function HistoryPage() {
                     <div className="grid grid-cols-3 md:grid-cols-6 gap-2 text-xs">
                       {Object.entries(report.eggVolumes).map(([size, count]) => (
                         <div key={size} className="text-center">
-                          <div className="text-gray-600">{language === 'th' ? 'เบอร์' : 'Size'} {size.replace('size', '')}</div>
+                          <div className="text-gray-600">{t.size} {size.replace('size', '')}</div>
                           <div className="font-bold text-gray-800">{count}</div>
                         </div>
                       ))}
@@ -385,7 +355,7 @@ export default function HistoryPage() {
       <footer className="bg-white border-t mt-8">
         <div className="max-w-6xl mx-auto px-4 py-4 text-center">
           <p className="text-gray-500 text-sm">
-            {language === 'th' ? 'ระบบจัดการฟาร์มไก่' : 'Chicken Farm Management System'}
+            {t.chickenFarmManagementSystem}
           </p>
         </div>
       </footer>

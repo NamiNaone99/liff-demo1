@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { reportService } from '../services/reportService';
+import { useTranslation } from '../i18n/translations';
 
 interface Farmer {
   lineUserId: string;
@@ -20,6 +21,8 @@ export default function AdminPage() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [language] = useState<'th' | 'en'>('th');
 
+  const t = useTranslation(language);
+
   useEffect(() => {
     loadFarmers();
   }, []);
@@ -31,10 +34,10 @@ export default function AdminPage() {
       if (result.success && result.farmers) {
         setFarmers(result.farmers as Farmer[]);
       } else {
-        setMessage({ type: 'error', text: result.message || 'Failed to load farmers' });
+        setMessage({ type: 'error', text: result.message || t.failedToLoadFarmers });
       }
     } catch (error) {
-      setMessage({ type: 'error', text: error instanceof Error ? error.message : 'Failed to load farmers' });
+      setMessage({ type: 'error', text: error instanceof Error ? error.message : t.failedToLoadFarmers });
     } finally {
       setLoading(false);
     }
@@ -49,7 +52,7 @@ export default function AdminPage() {
       const result = await reportService.registerFarmer(newFarmerUserId.trim(), newFarmerName.trim());
       
       if (result.success) {
-        setMessage({ type: 'success', text: language === 'th' ? 'ลงทะเบียนเกษตรกรสำเร็จ!' : 'Farmer registered successfully!' });
+        setMessage({ type: 'success', text: `${t.success}! ${t.registerNewFarmer}` });
         setNewFarmerUserId('');
         setNewFarmerName('');
         loadFarmers(); // Reload the list
@@ -57,7 +60,7 @@ export default function AdminPage() {
         setMessage({ type: 'error', text: result.message });
       }
     } catch (error) {
-      setMessage({ type: 'error', text: error instanceof Error ? error.message : 'Failed to register farmer' });
+      setMessage({ type: 'error', text: error instanceof Error ? error.message : t.failedToRegister });
     } finally {
       setSubmitting(false);
     }
@@ -76,14 +79,14 @@ export default function AdminPage() {
                 </svg>
               </div>
               <h1 className="text-2xl font-bold text-gray-800">
-                {language === 'th' ? '🔐 หน้าผู้ดูแลระบบ' : '🔐 Admin Panel'}
+                🔐 {t.adminPanel}
               </h1>
             </div>
             <Link
               href="/"
               className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors text-sm"
             >
-              {language === 'th' ? 'กลับหน้าหลัก' : 'Back to Home'}
+              {t.backToHome}
             </Link>
           </div>
         </div>
@@ -101,13 +104,13 @@ export default function AdminPage() {
         {/* Register New Farmer Form */}
         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
           <h2 className="text-xl font-bold text-gray-800 mb-4">
-            {language === 'th' ? 'ลงทะเบียนเกษตรกรใหม่' : 'Register New Farmer'}
+            {t.registerNewFarmer}
           </h2>
           <form onSubmit={handleRegisterFarmer} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="userId" className="block text-sm font-medium text-gray-700 mb-2">
-                  {language === 'th' ? 'LINE User ID' : 'LINE User ID'} <span className="text-red-500">*</span>
+                  {t.lineUserId} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -115,13 +118,13 @@ export default function AdminPage() {
                   value={newFarmerUserId}
                   onChange={(e) => setNewFarmerUserId(e.target.value)}
                   className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
-                  placeholder={language === 'th' ? 'กรอก LINE User ID' : 'Enter LINE User ID'}
+                  placeholder={`${t.enterYourMessage} ${t.lineUserId}`}
                   required
                 />
               </div>
               <div>
                 <label htmlFor="farmName" className="block text-sm font-medium text-gray-700 mb-2">
-                  {language === 'th' ? 'ชื่อฟาร์ม' : 'Farm Name'} <span className="text-red-500">*</span>
+                  {t.farmNameLabel} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -129,7 +132,7 @@ export default function AdminPage() {
                   value={newFarmerName}
                   onChange={(e) => setNewFarmerName(e.target.value)}
                   className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
-                  placeholder={language === 'th' ? 'กรอกชื่อฟาร์ม' : 'Enter farm name'}
+                  placeholder={t.enterFarmName}
                   required
                 />
               </div>
@@ -139,9 +142,7 @@ export default function AdminPage() {
               disabled={submitting || !newFarmerUserId.trim() || !newFarmerName.trim()}
               className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium"
             >
-              {submitting 
-                ? (language === 'th' ? 'กำลังลงทะเบียน...' : 'Registering...') 
-                : (language === 'th' ? 'ลงทะเบียนเกษตรกร' : 'Register Farmer')}
+              {submitting ? t.registering : t.register}
             </button>
           </form>
         </div>
@@ -150,27 +151,25 @@ export default function AdminPage() {
         <div className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold text-gray-800">
-              {language === 'th' ? 'รายชื่อเกษตรกรที่ลงทะเบียน' : 'Registered Farmers'}
+              {t.registeredFarmers}
             </h2>
             <button
               onClick={loadFarmers}
               disabled={loading}
               className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-gray-400 transition-colors text-sm"
             >
-              {loading 
-                ? (language === 'th' ? 'กำลังโหลด...' : 'Loading...') 
-                : (language === 'th' ? '🔄 รีเฟรช' : '🔄 Refresh')}
+              {loading ? t.loading : t.refresh}
             </button>
           </div>
 
           {loading ? (
             <div className="text-center py-8">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-              <p className="text-gray-600 mt-4">{language === 'th' ? 'กำลังโหลด...' : 'Loading...'}</p>
+              <p className="text-gray-600 mt-4">{t.loading}</p>
             </div>
           ) : farmers.length === 0 ? (
             <div className="text-center py-8">
-              <p className="text-gray-600">{language === 'th' ? 'ยังไม่มีเกษตรกรที่ลงทะเบียน' : 'No farmers registered yet'}</p>
+              <p className="text-gray-600">{t.registeredFarmers}: 0</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -178,16 +177,16 @@ export default function AdminPage() {
                 <thead>
                   <tr className="border-b">
                     <th className="text-left py-3 px-4 font-semibold text-gray-700">
-                      {language === 'th' ? 'ชื่อฟาร์ม' : 'Farm Name'}
+                      {t.farmNameLabel}
                     </th>
                     <th className="text-left py-3 px-4 font-semibold text-gray-700">
-                      {language === 'th' ? 'LINE User ID' : 'LINE User ID'}
+                      {t.lineUserId}
                     </th>
                     <th className="text-left py-3 px-4 font-semibold text-gray-700">
-                      {language === 'th' ? 'วันที่ลงทะเบียน' : 'Registered Date'}
+                      {t.registeredAt}
                     </th>
                     <th className="text-left py-3 px-4 font-semibold text-gray-700">
-                      {language === 'th' ? 'สถานะ' : 'Status'}
+                      {t.status}
                     </th>
                   </tr>
                 </thead>
@@ -201,9 +200,7 @@ export default function AdminPage() {
                       </td>
                       <td className="py-3 px-4">
                         <span className={`px-3 py-1 rounded-full text-sm font-medium ${farmer.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-                          {farmer.isActive 
-                            ? (language === 'th' ? 'ใช้งาน' : 'Active') 
-                            : (language === 'th' ? 'ไม่ใช้งาน' : 'Inactive')}
+                          {farmer.isActive ? t.active : t.inactive}
                         </span>
                       </td>
                     </tr>
@@ -219,7 +216,7 @@ export default function AdminPage() {
       <footer className="bg-white border-t mt-8">
         <div className="max-w-6xl mx-auto px-4 py-4 text-center">
           <p className="text-gray-500 text-sm">
-            {language === 'th' ? 'ระบบจัดการฟาร์มไก่' : 'Chicken Farm Management System'}
+            {t.chickenFarmManagementSystem}
           </p>
         </div>
       </footer>

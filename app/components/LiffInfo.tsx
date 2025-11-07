@@ -2,18 +2,21 @@
 
 import React from 'react';
 import type { LiffContext, LiffData } from '../types/liff';
+import { useTranslation } from '../i18n/translations';
 
 interface LiffInfoProps {
   context: LiffContext | null;
   data: LiffData | null;
   loading: boolean;
+  language: 'en' | 'th';
 }
 
-export const LiffInfo: React.FC<LiffInfoProps> = ({ context, data, loading }) => {
+export const LiffInfo: React.FC<LiffInfoProps> = ({ context, data, loading, language }) => {
+  const t = useTranslation(language);
   if (loading) {
     return (
       <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-        <h2 className="text-xl font-bold text-gray-800 mb-4">LIFF Information</h2>
+        <h2 className="text-xl font-bold text-gray-800 mb-4">{t.liffInformation}</h2>
         <div className="space-y-3">
           {[...Array(5)].map((_, i) => (
             <div key={i} className="bg-gray-50 rounded-lg p-3">
@@ -70,7 +73,7 @@ export const LiffInfo: React.FC<LiffInfoProps> = ({ context, data, loading }) =>
 
   return (
     <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-      <h2 className="text-xl font-bold text-gray-800 mb-4">LIFF Information</h2>
+      <h2 className="text-xl font-bold text-gray-800 mb-4">{t.liffInformation}</h2>
       
       {/* LIFF Data */}
       {data && (
@@ -91,7 +94,7 @@ export const LiffInfo: React.FC<LiffInfoProps> = ({ context, data, loading }) =>
             </div>
             <div className="bg-gray-50 rounded-lg p-3">
               <div className="flex justify-between items-center">
-                <span className="text-sm font-medium text-gray-600">LIFF SDK Version</span>
+                <span className="text-sm font-medium text-gray-600">{t.liffSdkVersion}</span>
                 <span className="text-sm text-gray-800">{data.version}</span>
               </div>
             </div>
@@ -123,7 +126,7 @@ export const LiffInfo: React.FC<LiffInfoProps> = ({ context, data, loading }) =>
         </div>
       )}
 
-      {/* Context Information */}
+      {/* {t.contextInformation} */}
       {context && (
         <div>
           <h3 className="text-lg font-semibold text-gray-700 mb-3">Context</h3>
@@ -191,7 +194,7 @@ export const LiffInfo: React.FC<LiffInfoProps> = ({ context, data, loading }) =>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-          <p className="text-gray-500">LIFF information not available</p>
+          <p className="text-gray-500">{t.liffInformationNotAvailable}</p>
         </div>
       )}
     </div>
