@@ -404,7 +404,7 @@ export const translations: Record<Language, Translations> = {
     sick: 'ไก่ป่วย',
     sickCauses: 'สาเหตุไก่ป่วย',
     total: 'ไก่ทั้งหมด',
-    size: 'เบอร์',
+    size: 'ไข่เสีย',
     farmer: 'เกษตรกร',
 
     // Admin page

@@ -26,7 +26,7 @@
  */
 
 // Configuration - Replace with your actual Google Sheet ID
-const SHEET_ID = 'YOUR_GOOGLE_SHEET_ID_HERE';
+const SHEET_ID = 'XXXX';
 const USERS_SHEET_NAME = 'Users';
 const ALL_REPORTS_SHEET_NAME = 'AllReports';
 const FARMERS_SHEET_NAME = 'Farmers'; // Keep for backward compatibility
@@ -569,8 +569,8 @@ function handleGetHistory(e) {
       const dataRange = userSheet.getDataRange();
       const values = dataRange.getValues();
       
-      // Skip first two rows (user info and headers)
-      for (let i = 2; i < values.length; i++) {
+      // Skip first row (headers)
+      for (let i = 1; i < values.length; i++) {
         const report = {
           name: values[i][1], // Farm Name
           timestamp: values[i][0], // Report Date
