@@ -1,16 +1,23 @@
-# LIFF Demo App
+# LIFF Demo App - Chicken Farm Daily Reports
 
-A full-page LINE Frontend Framework (LIFF) application built with Next.js that displays LINE user profile data and LIFF context information.
+A comprehensive LINE Frontend Framework (LIFF) application built with Next.js for chicken farm daily reporting and management.
 
-## Features
+## 🚀 Features
 
+### Core Functionality
 - 🔐 **LINE Login Integration** - Secure authentication with LINE accounts
-- 👤 **User Profile Display** - Shows LINE user profile with avatar, display name, and status
-- 📱 **LIFF Context Information** - Displays environment details, chat type, and view type
-- 💬 **Message Sending** - Send messages to LINE chat (when opened in LINE client)
-- 📊 **Daily Farm Reports** - Submit chicken farm data to Google Sheets via Google Apps Script
-- 🌐 **Cross-Platform Support** - Works on iOS, Android, and web browsers
-- 🎨 **Responsive Design** - Beautiful UI with Tailwind CSS
+- 👤 **User Profile Management** - LINE user profile with farm name customization
+- � **Daily Farm Reports** - Comprehensive chicken farm data collection
+- 📈 **Report History** - View and track reporting progress with consecutive days counter
+- � **User Management** - Individual user sheets and centralized monitoring
+- 🌐 **Bilingual Support** - Thai and English language interface
+
+### Advanced Features
+- � **Detailed Reporting** - Egg collection by size, feed consumption, chicken health
+- 🏥 **Health Tracking** - Sick chicken causes recorded in Thai with detailed symptoms
+- 📱 **Mobile Optimized** - Responsive design for all devices
+- ☁️ **Cloud Storage** - Data stored in Google Sheets via Google Apps Script
+- 🔄 **Real-time Sync** - Automatic data synchronization across devices
 
 ## Getting Started
 
@@ -46,7 +53,8 @@ A full-page LINE Frontend Framework (LIFF) application built with Next.js that d
 
 3. **Configure Google Apps Script for Reports**
    
-   Follow the detailed setup guide in `GOOGLE_APPS_SCRIPT_SETUP.md` to:
+   See `GOOGLE_APPS_SCRIPT_MAIN.md` for complete setup instructions:
+   - Use the single `ChickenFarmReports_Main.gs` file
    - Create a Google Apps Script project
    - Set up a Google Sheet for storing reports
    - Deploy the script as a web app
@@ -141,16 +149,21 @@ Google Apps Script integration service:
 - Error handling and retry logic
 - Connection testing utilities
 
-## Farm Report Features
+## 🐔 Farm Report Features
 
-The app includes a comprehensive daily reporting system for chicken farms:
+### Comprehensive Daily Reporting
+- **Egg Collection**: Record eggs by size (S, M, L, Damaged)
+- **Feed Management**: Track daily feed volume in kilograms
+- **Health Monitoring**: Record sick chickens with Thai symptom descriptions
+- **Livestock Tracking**: Monitor dead chickens and current population
+- **Farm Management**: Editable farm names with localStorage persistence
 
-- **Egg Collection Tracking**: Record eggs by size (0-5)
-- **Feed Management**: Track feed volume in kilograms
-- **Livestock Monitoring**: Record current chicken count and mortality
-- **Automated Timestamps**: All reports include submission time
-- **Google Sheets Integration**: Data automatically saved to spreadsheet
-- **LINE Notifications**: Optional notifications sent via LINE chat
+### Data Management
+- **Individual User Sheets**: Each farmer gets their own Google Sheet
+- **Centralized Monitoring**: Admin view of all farmers
+- **Report History**: Track consecutive reporting days
+- **Thai Language Support**: Sick chicken causes recorded in Thai
+- **Real-time Sync**: Automatic data synchronization
 
 ## LIFF Features Demonstrated
 
@@ -174,19 +187,46 @@ The app includes a comprehensive daily reporting system for chicken farms:
 3. Add LIFF app to your LINE Official Account
 4. Test in LINE mobile app
 
-## Common Issues
+## 🛠️ Tech Stack
 
-### LIFF ID Not Found
-- Verify your LIFF ID in `.env.local`
-- Ensure the LIFF app is published in LINE Developers Console
+- **Frontend**: Next.js 15.5.4 with TypeScript
+- **Styling**: Tailwind CSS
+- **LINE Integration**: LIFF SDK
+- **Backend**: Google Apps Script
+- **Storage**: Google Sheets
+- **Build Tool**: Turbopack
 
-### Profile Access Denied
-- Check LIFF app scopes include `profile` and `openid`
-- Verify user has granted permissions
+## 📋 API Endpoints
 
-### Message Sending Fails
-- Only works when opened in LINE client
-- Ensure proper chat context
+The Google Apps Script provides these endpoints:
+- `POST` - Submit daily reports
+- `GET_HISTORY` - Retrieve user's report history  
+- `GET_FARM_NAME` - Get user's farm name
+- `UPDATE_FARM_NAME` - Update user's farm name
+- `GET_ALL_FARMERS` - Admin: Get all registered farmers
+- `REGISTER_FARMER` - Register new farmer
+- `GET_USER_INFO` - Get user information
+
+## 🎯 Quick Start
+
+1. Clone the repository
+2. Run `npm install`
+3. Configure `.env.local` with your LIFF ID
+4. Set up Google Apps Script (see `GOOGLE_APPS_SCRIPT_MAIN.md`)
+5. Run `npm run dev`
+6. Open in browser or LINE app
+
+## 🔧 Troubleshooting
+
+### Connection Issues
+- Use the "Test Connection" button in development mode
+- Check browser console for detailed error logs
+- Verify Google Apps Script URL is correct
+
+### History Not Loading
+- Ensure user is logged in with LINE
+- Check that Google Apps Script is deployed correctly
+- Verify API endpoints are responding
 
 ## Learn More
 

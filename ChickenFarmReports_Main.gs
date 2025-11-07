@@ -1,5 +1,7 @@
 /**
- * Enhanced Google Apps Script for Chicken Farm Daily Reports with User Management
+ * Google Apps Script for Chicken Farm Daily Reports - MAIN VERSION
+ * 
+ * This is the complete and latest version of the Google Apps Script for the LIFF Demo application.
  * 
  * Features:
  * - Store chicken farm reports with individual user sheets
@@ -8,6 +10,8 @@
  * - Track consecutive days of reporting
  * - View report history per user
  * - Individual sheets per user for easier monitoring
+ * - Thai language support for sick chicken causes
+ * - Complete API endpoints for all frontend operations
  * 
  * Setup Instructions:
  * 1. Create a new Google Apps Script project at script.google.com
