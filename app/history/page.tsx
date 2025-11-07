@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { useLiff } from '../hooks/useLiff';
 import { reportService } from '../services/reportService';
 import { useTranslation } from '../i18n/translations';
@@ -18,14 +19,7 @@ export default function HistoryPage() {
 
   const t = useTranslation(language);
 
-  useEffect(() => {
-    if (isReady && isLoggedIn && profile?.userId) {
-      loadHistory();
-      loadFarmName();
-    }
-  }, [isReady, isLoggedIn, profile?.userId]);
-
-  const loadHistory = async () => {
+  const loadHistory = useCallback(async () => {
     if (!profile?.userId) return;
     
     setLoading(true);
@@ -40,9 +34,9 @@ export default function HistoryPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [profile?.userId]);
 
-  const loadFarmName = async () => {
+  const loadFarmName = useCallback(async () => {
     if (!profile?.userId) return;
     
     try {
@@ -53,7 +47,14 @@ export default function HistoryPage() {
     } catch (error) {
       console.error('Failed to load farm name:', error);
     }
-  };
+  }, [profile?.userId]);
+
+  useEffect(() => {
+    if (isReady && isLoggedIn && profile?.userId) {
+      loadHistory();
+      loadFarmName();
+    }
+  }, [isReady, isLoggedIn, profile?.userId, loadHistory, loadFarmName]);
 
   if (!isReady) {
     return (
@@ -132,12 +133,12 @@ export default function HistoryPage() {
                 {language === 'th' ? '📊 ประวัติการส่งรายงาน' : '📊 Report History'}
               </h1>
             </div>
-            <a
+            <Link
               href="/"
               className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors text-sm"
             >
               {language === 'th' ? 'กลับหน้าหลัก' : 'Back to Home'}
-            </a>
+            </Link>
           </div>
         </div>
       </header>
@@ -249,12 +250,12 @@ export default function HistoryPage() {
                 </svg>
               </div>
               <p className="text-gray-600">{language === 'th' ? 'ยังไม่มีประวัติการส่งรายงาน' : 'No report history yet'}</p>
-              <a
+              <Link
                 href="/"
                 className="inline-block mt-4 bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors"
               >
                 {language === 'th' ? 'ส่งรายงานแรก' : 'Submit Your First Report'}
-              </a>
+              </Link>
             </div>
           ) : (
             <div className="space-y-4">

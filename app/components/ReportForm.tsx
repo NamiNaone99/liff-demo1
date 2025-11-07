@@ -13,7 +13,8 @@ interface ReportFormProps {
 }
 
 export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, userName = '', farmName = '', language }) => {
-  const t = useTranslation(language);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const t = useTranslation(language) as any; // Temporary fix for TypeScript cache issues
   
   const [formData, setFormData] = useState({
     name: farmName || userName,

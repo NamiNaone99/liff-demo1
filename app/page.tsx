@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useLiff } from './hooks/useLiff';
 import { UserProfile } from './components/UserProfile';
 import { LiffInfo } from './components/LiffInfo';
@@ -38,14 +38,7 @@ export default function Home() {
   
   const t = useTranslation(language);
 
-  // Load farm name when user logs in
-  useEffect(() => {
-    if (isLoggedIn && profile?.userId) {
-      loadFarmName();
-    }
-  }, [isLoggedIn, profile?.userId]);
-
-  const loadFarmName = async () => {
+  const loadFarmName = useCallback(async () => {
     if (!profile?.userId) return;
     
     try {
@@ -56,7 +49,14 @@ export default function Home() {
     } catch (error) {
       console.error('Failed to load farm name:', error);
     }
-  };
+  }, [profile?.userId]);
+
+  // Load farm name when user logs in
+  useEffect(() => {
+    if (isLoggedIn && profile?.userId) {
+      loadFarmName();
+    }
+  }, [isLoggedIn, profile?.userId, loadFarmName]);
 
   const handleSendMessage = async () => {
     try {

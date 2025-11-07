@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { reportService } from '../services/reportService';
-import { useTranslation } from '../i18n/translations';
 
 interface Farmer {
   lineUserId: string;
@@ -19,8 +19,6 @@ export default function AdminPage() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [language] = useState<'th' | 'en'>('th');
-
-  const t = useTranslation(language);
 
   useEffect(() => {
     loadFarmers();
@@ -81,12 +79,12 @@ export default function AdminPage() {
                 {language === 'th' ? '🔐 หน้าผู้ดูแลระบบ' : '🔐 Admin Panel'}
               </h1>
             </div>
-            <a
+            <Link
               href="/"
               className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors text-sm"
             >
               {language === 'th' ? 'กลับหน้าหลัก' : 'Back to Home'}
-            </a>
+            </Link>
           </div>
         </div>
       </header>
