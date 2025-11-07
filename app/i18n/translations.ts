@@ -36,14 +36,28 @@ export interface Translations {
   // Report Form
   fromtitle: string;
   reporterName: string;
+  farmName: string;
   enterYourName: string;
+  enterFarmName: string;
+  eggInfoTitle: string;
+  eggCollectionTitle: string;
   eggCollection: string;
   sizeEggs: string;
+  damagedEggs: string;
+  chickenInfoTitle: string;
   feedVolume: string;
   feedVolumeKg: string;
   deadChickenCount: string;
   sickChickenCount: string;
   sickChickenCause: string;
+  sickChickenCauses: string;
+  sickChickenCauseOptions: {
+    respiratory: string;
+    digestive: string;
+    behavioral: string;
+    neurological: string;
+    unknown: string;
+  };
   currentChickenPopulation: string;
   submitReport: string;
   submitting: string;
@@ -112,14 +126,28 @@ export const translations: Record<Language, Translations> = {
     // Report Form
     fromtitle: 'Chicken Farm Daily Report',
     reporterName: 'Reporter Name',
+    farmName: 'Farm Name',
     enterYourName: 'Enter your name',
+    enterFarmName: 'Enter farm name',
+    eggInfoTitle: 'Egg Information',
+    eggCollectionTitle: 'Number of Eggs Collected by Size (pieces)',
     eggCollection: 'Egg Collection',
     sizeEggs: 'Size {size} Eggs',
+    damagedEggs: 'Damaged Eggs',
+    chickenInfoTitle: 'Chicken Information',
     feedVolume: 'Feed Volume',
-    feedVolumeKg: 'Feed Volume (kg)',
-    deadChickenCount: 'Dead Chicken Count',
-    sickChickenCount: 'Sick Chicken Count',
+    feedVolumeKg: 'Feed Volume Today (kg)',
+    deadChickenCount: 'Number of Dead Chickens Today',
+    sickChickenCount: 'Number of Sick Chickens Today',
     sickChickenCause: 'Cause of Sick Chickens (if known)',
+    sickChickenCauses: 'Cause of Sick Chickens (observable symptoms)',
+    sickChickenCauseOptions: {
+      respiratory: 'Respiratory system (e.g., cold, swollen eyes)',
+      digestive: 'Digestive system (e.g., diarrhea, loose droppings)',
+      behavioral: 'Behavior (e.g., lethargic, not eating, separated from flock)',
+      neurological: 'Nervous system (e.g., twisted neck, abnormal walking)',
+      unknown: 'Unknown cause',
+    },
     currentChickenPopulation: 'Current Chicken Population',
     submitReport: 'Submit Report',
     submitting: 'Submitting...',
@@ -186,14 +214,28 @@ export const translations: Record<Language, Translations> = {
     // Report Form
     fromtitle: 'แบบฟอร์มรายงาน',
     reporterName: 'ชื่อผู้รายงาน',
+    farmName: 'ชื่อฟาร์ม',
     enterYourName: 'กรอกชื่อของคุณ',
+    enterFarmName: 'กรอกชื่อฟาร์ม',
+    eggInfoTitle: 'ข้อมูลไข่',
+    eggCollectionTitle: 'จำนวนไข่แต่ละไซส์ที่เก็บได้ (ฟอง)',
     eggCollection: 'จำนวนไข่แต่ละไซส์',
-    sizeEggs: '🐣ไข่ไซส์ {size}',
+    sizeEggs: 'ไซส์ {size}',
+    damagedEggs: 'ไข่เสีย',
+    chickenInfoTitle: 'ข้อมูลไก่',
     feedVolume: 'ปริมาณอาหาร',
-    feedVolumeKg: 'ปริมาณอาหาร (กก.)',
-    deadChickenCount: '☠️จำนวนไก่ตาย',
-    sickChickenCount: 'จำนวนไก่ป่วย',
+    feedVolumeKg: 'ปริมาณอาหารที่ให้ไก่วันนี้ (กิโลกรัม)',
+    deadChickenCount: 'จำนวนไก่ตายวันนี้ (ตัว)',
+    sickChickenCount: 'จำนวนไก่ป่วยวันนี้ (ตัว)',
     sickChickenCause: 'สาเหตุไก่ป่วย (ถ้าทราบ)',
+    sickChickenCauses: 'สาเหตุไก่ป่วย (สังเกตจากอาการ)',
+    sickChickenCauseOptions: {
+      respiratory: '1. ระบบทางเดินหายใจ เช่น หวัด, ตาบวม',
+      digestive: '2. ระบบทางเดินอาหาร เช่น ท้องเสีย, ถ่ายเหลว',
+      behavioral: '3. พฤติกรรม เช่น ซึม, ไม่กินอาหาร, แยกออกจากฝูง',
+      neurological: '4. ระบบประสาท เช่น คอบิด, เดินเซ',
+      unknown: '5. ไม่ทราบสาเหตุ',
+    },
     currentChickenPopulation: 'จำนวนไก่ปัจจุบัน',
     submitReport: 'ส่งรายงาน',
     submitting: 'กำลังส่ง...',

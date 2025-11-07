@@ -305,6 +305,74 @@ class ReportService {
       };
     }
   }
+
+  async updateFarmName(lineUserId: string, farmName: string): Promise<{ success: boolean; message: string }> {
+    if (!this.baseUrl) {
+      throw new Error('Apps Script URL not configured');
+    }
+
+    try {
+      const formData = new URLSearchParams();
+      formData.append('method', 'UPDATE_FARM_NAME');
+      formData.append('data', JSON.stringify({ lineUserId, farmName }));
+
+      const response = await fetch(this.baseUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: formData.toString(),
+        mode: 'cors' as RequestMode,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      return result;
+    } catch (error) {
+      console.error('Error updating farm name:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to update farm name',
+      };
+    }
+  }
+
+  async getUserInfo(lineUserId: string): Promise<{ success: boolean; userInfo?: unknown; message?: string }> {
+    if (!this.baseUrl) {
+      throw new Error('Apps Script URL not configured');
+    }
+
+    try {
+      const formData = new URLSearchParams();
+      formData.append('method', 'GET_USER_INFO');
+      formData.append('data', JSON.stringify({ lineUserId }));
+
+      const response = await fetch(this.baseUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: formData.toString(),
+        mode: 'cors' as RequestMode,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      return result;
+    } catch (error) {
+      console.error('Error getting user info:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to get user info',
+      };
+    }
+  }
 }
 
 export const reportService = new ReportService();

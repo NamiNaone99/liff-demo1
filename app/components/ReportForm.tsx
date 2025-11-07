@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { ChickenReport, EggVolume } from '../types/report';
 import { useTranslation, type Language } from '../i18n/translations';
 
@@ -16,8 +16,16 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const t = useTranslation(language) as any; // Type assertion with safe fallbacks to handle runtime issues
   
+  // Get saved farm name from localStorage or use provided farmName
+  const getSavedFarmName = () => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('farmName') || farmName || userName;
+    }
+    return farmName || userName;
+  };
+  
   const [formData, setFormData] = useState({
-    name: farmName || userName,
+    name: getSavedFarmName(),
     eggVolumes: {
       sizeS: '' as string | number,
       sizeM: '' as string | number,
@@ -30,6 +38,13 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
     sickChickenCauses: [] as string[],
     currentChickenCount: '' as string | number,
   });
+
+  // Save farm name to localStorage when it changes
+  useEffect(() => {
+    if (typeof window !== 'undefined' && formData.name) {
+      localStorage.setItem('farmName', formData.name);
+    }
+  }, [formData.name]);
 
   const handleEggVolumeChange = (size: keyof EggVolume, value: string | number) => {
     setFormData(prev => ({
@@ -72,16 +87,16 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Reporter Name Card */}
+      {/* Farm Name Card */}
       <div className="bg-white rounded-lg shadow-md p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-2xl font-bold text-gray-800">{t.fromtitle}</h2>
         </div>
         
-        {/* Reporter Name */}
+        {/* Farm Name */}
         <div>
           <label htmlFor="name" className="block text-base font-medium text-gray-700 mb-2">
-            {t.reporterName} <span className="text-red-500">*</span>
+            {t.farmName || 'ชื่อฟาร์ม'} <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -89,7 +104,7 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
             value={formData.name}
             onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
             className="w-full p-4 text-lg border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900"
-            placeholder={t.enterYourName}
+            placeholder={t.enterFarmName || 'กรอกชื่อฟาร์ม'}
             required
           />
         </div>
