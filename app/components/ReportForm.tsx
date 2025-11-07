@@ -14,7 +14,7 @@ interface ReportFormProps {
 
 export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, userName = '', farmName = '', language }) => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const t = useTranslation(language) as any; // Temporary fix for TypeScript cache issues
+  const t = useTranslation(language) as any; // Type assertion with safe fallbacks to handle runtime issues
   
   const [formData, setFormData] = useState({
     name: farmName || userName,
@@ -97,13 +97,13 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
 
       {/* Egg Information Card */}
       <div className="bg-white rounded-lg shadow-md p-6">
-        <h3 className="text-xl font-semibold text-gray-700 mb-2">{t.eggInfoTitle}</h3>
-        <p className="text-sm text-gray-600 mb-4">{t.eggCollectionTitle}</p>
+        <h3 className="text-xl font-semibold text-gray-700 mb-2">{t.eggInfoTitle || 'Egg Information'}</h3>
+        <p className="text-sm text-gray-600 mb-4">{t.eggCollectionTitle || 'Number of Eggs Collected by Size'}</p>
         <div className="grid grid-cols-2 gap-4">
           {(['sizeS', 'sizeM', 'sizeL', 'damaged'] as const).map((size) => (
             <div key={size}>
               <label htmlFor={size} className="block text-base font-medium text-gray-600 mb-1">
-                {size === 'damaged' ? t.damagedEggs : t.sizeEggs.replace('{size}', size.replace('size', ''))}
+                {size === 'damaged' ? (t.damagedEggs || 'Damaged Eggs') : (t.sizeEggs?.replace('{size}', size.replace('size', '')) || `Size ${size.replace('size', '')} Eggs`)}
               </label>
               <input
                 type="number"
@@ -120,12 +120,12 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
 
       {/* Chicken Information Card */}
       <div className="bg-white rounded-lg shadow-md p-6">
-        <h3 className="text-xl font-semibold text-gray-700 mb-4">{t.chickenInfoTitle}</h3>
+        <h3 className="text-xl font-semibold text-gray-700 mb-4">{t.chickenInfoTitle || 'Chicken Information'}</h3>
 
         {/* Feed Volume */}
         <div className="mb-4">
           <label htmlFor="feedVolume" className="block text-base font-medium text-gray-700 mb-2">
-            {t.feedVolumeKg}
+            {t.feedVolumeKg || 'Feed Volume (kg)'}
           </label>
           <input
             type="number"
@@ -172,17 +172,18 @@ export const ReportForm: React.FC<ReportFormProps> = ({ onSubmit, isSubmitting, 
         {/* Sick Chicken Cause */}
         <div>
           <label className="block text-lg font-semibold text-gray-700 mb-3">
-            {t.sickChickenCauses}
+            {t.sickChickenCauses || 'Cause of Sick Chickens'}
           </label>
           <div className="space-y-3">
             {[
-              { key: 'respiratory', label: t.sickChickenCauseOptions.respiratory },
-              { key: 'digestive', label: t.sickChickenCauseOptions.digestive },
-              { key: 'behavioral', label: t.sickChickenCauseOptions.behavioral },
-              { key: 'neurological', label: t.sickChickenCauseOptions.neurological },
-              { key: 'unknown', label: t.sickChickenCauseOptions.unknown },
+              { key: 'respiratory', label: t.sickChickenCauseOptions?.respiratory || 'Respiratory system' },
+              { key: 'digestive', label: t.sickChickenCauseOptions?.digestive || 'Digestive system' },
+              { key: 'behavioral', label: t.sickChickenCauseOptions?.behavioral || 'Behavioral issues' },
+              { key: 'neurological', label: t.sickChickenCauseOptions?.neurological || 'Neurological issues' },
+              { key: 'unknown', label: t.sickChickenCauseOptions?.unknown || 'Unknown cause' },
             ].map((option) => (
               <label key={option.key} className="flex items-start cursor-pointer">
+                
                 <input
                   type="checkbox"
                   checked={formData.sickChickenCauses.includes(option.key)}
