@@ -499,12 +499,12 @@ export default function HistoryPage() {
               <button
                 onClick={handleRefresh}
                 disabled={loading || isRefreshing}
-                className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:bg-gray-400 transition-colors text-sm flex items-center gap-2"
+                className="bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 disabled:bg-gray-400 transition-colors text-sm flex items-center gap-2 whitespace-nowrap"
               >
                 {isRefreshing && (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin flex-shrink-0"></div>
                 )}
-                {loading ? t.loading : isRefreshing ? t.loadingHistory : t.refresh}
+                <span className="truncate">{loading ? t.loading : isRefreshing ? t.loadingHistory : t.refresh}</span>
               </button>
             </div>
           </div>
@@ -525,9 +525,9 @@ export default function HistoryPage() {
               </button>
             </div>
           ) : loading ? (
-            <div className="text-center py-8">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-              <p className="text-gray-600 mt-4">{t.loadingHistory}</p>
+            <div className="text-center py-8 px-4">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto aspect-square"></div>
+              <p className="text-gray-600 mt-4 break-words">{t.loadingHistory}</p>
             </div>
           ) : reports.length === 0 ? (
             <div className="text-center py-8">
