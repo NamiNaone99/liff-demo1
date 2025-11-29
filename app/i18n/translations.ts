@@ -367,7 +367,7 @@ export const translations: Record<Language, Translations> = {
     saveFarmName: 'บันทึก',
     cancelEdit: 'ยกเลิก',
     eggInfoTitle: 'ข้อมูลไข่',
-    eggCollectionTitle: 'จำนวนไข่แต่ละไซส์ที่เก็บได้ (ฟอง)',
+    eggCollectionTitle: 'จำนวนไข่แต่ละไซส์ที่เก็บได้ของวันนี้ (ฟอง)',
     eggCollection: 'จำนวนไข่แต่ละไซส์',
     sizeEggs: 'ไซส์ {size}',
     damagedEggs: 'ไข่เสีย',
